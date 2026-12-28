@@ -6,12 +6,13 @@
 <title>Last Layer cube timer</title>
 <meta name="claude:search" content="A 3x3 Rubik’s Cube speedsolving timer with scrambles, a cube net preview, averages, solve history, an algorithm trainer and a metronome. Hold and release to start, tap to stop. Competition-mat color themes and two hand pads like a speedstacking timer.">
 <link rel="manifest" href="./manifest.json">
+<meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <style>
-:root{--bg:#f4f3ef;--sf:#0000000a;--sf2:#00000014;--bd:#0000001f;--tx:#111318;--mu:#5a6270;--ac:#111318;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+:root{color-scheme:only light;--bg:#f4f3ef;--sf:#0000000a;--sf2:#00000014;--bd:#0000001f;--tx:#111318;--mu:#5a6270;--ac:#111318;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#000;--sf:#ffffff0c;--sf2:#ffffff17;--bd:#ffffff24;--tx:#f5f7fa;--mu:#9aa3b2;--ac:#fff}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#000;--sf:#ffffff0c;--sf2:#ffffff17;--bd:#ffffff24;--tx:#f5f7fa;--mu:#9aa3b2;--ac:#fff}
 :root[data-skin]{color-scheme:dark;--tx:#f5f7fa;--mu:#9aa3b2}
@@ -20,7 +21,7 @@
 :root[data-skin=green]{--bg:#0d3b2a;--sf:#ffffff12;--sf2:#ffffff20;--bd:#ffffff33;--ac:#ffd500}
 :root[data-skin=purple]{--bg:#24104a;--sf:#ffffff12;--sf2:#ffffff20;--bd:#ffffff33;--ac:#ffd500}
 :root[data-skin=red]{--bg:#3d0d14;--sf:#ffffff12;--sf2:#ffffff20;--bd:#ffffff33;--ac:#ffd500}
-:root[data-skin=light]{color-scheme:light;--bg:#eef1f5;--sf:#0000000a;--sf2:#00000014;--bd:#0000001f;--tx:#111318;--mu:#5a6270;--ac:#0046ad}
+:root[data-skin=light]{color-scheme:only light;--bg:#eef1f5;--sf:#0000000a;--sf2:#00000014;--bd:#0000001f;--tx:#111318;--mu:#5a6270;--ac:#0046ad}
 html{scroll-padding-top:env(safe-area-inset-top,0)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -138,6 +139,24 @@ header{flex-wrap:nowrap}#sesBtn{max-width:30%;overflow:hidden;white-space:nowrap
 .item[data-c]>span{padding-top:16px;text-align:right}
 #v-timer .row{flex-wrap:nowrap}#v-timer .row button{flex:auto;min-width:0;padding:8px 2px;font-size:.875rem;white-space:nowrap}
 *{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}
+/* Landscape phones: timer on the left, everything else on the right */
+@media(orientation:landscape) and (max-height:600px){
+main{max-width:1100px;padding:6px max(14px,env(safe-area-inset-right,0px)) 62px max(14px,env(safe-area-inset-left,0px))}
+header{margin-bottom:4px}header button{padding:4px 10px}#pzBtn i{width:24px;height:24px}#pzBtn svg{width:24px;height:24px}
+.brand img{width:28px;height:28px}
+#v-timer.on{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-auto-rows:min-content;align-content:start;column-gap:14px}
+#v-timer>*{grid-column:2}
+#v-timer #scr{grid-column:1;grid-row:1;align-self:start;max-height:32vh}
+#zone{grid-column:1!important;grid-row:2/span 12;height:calc(100vh - 190px);min-height:140px;align-self:start}
+#box{min-height:0;width:100%}#time{font-size:calc(clamp(3rem,11vw,6rem)*var(--ts,1))}
+.solving #v-timer #zone{grid-column:1/-1!important}
+#low{margin-top:0!important}
+nav{bottom:calc(4px + env(safe-area-inset-bottom,0px));padding:4px}
+nav::before{top:4px;bottom:4px;left:4px;width:calc((100% - 24px)/5)}
+nav button{flex-direction:row;justify-content:center;gap:6px;padding:8px 0}
+nav svg{width:20px;height:20px}
+#toast{bottom:64px}
+}
 </style>
 </head>
 <body>
@@ -150,6 +169,8 @@ header{flex-wrap:nowrap}#sesBtn{max-width:30%;overflow:hidden;white-space:nowrap
  
  <div id="zone"><div id="box"><div id="time">0.00</div></div><div class="mu" id="sub"></div><div class="mu hide" id="gl"></div></div>
  <div class="row center hide"><button id="p2">+2</button><button id="dnf">DNF</button><button id="del">Delete</button><button id="copy">Copy</button></div>
+ <div class="row center hide"><button id="prevS">Prev</button><button id="addT">Add time</button><button id="daily">Daily</button><button id="crossB">Cross</button><button id="shareB">Share</button></div>
+ <button id="nag" class="hide" hidden>100+ new solves. Tap to back up.</button>
  <div id="low" class="hide"><div id="recent"></div><svg id="net" viewBox="0 0 123 92" role="img" aria-label="Scrambled cube"></svg></div>
  <svg id="trend" class="hide" viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label="Last 50 times"></svg>
  <div class="stats hide" id="stats"></div>
@@ -200,7 +221,7 @@ header{flex-wrap:nowrap}#sesBtn{max-width:30%;overflow:hidden;white-space:nowrap
 <script>
 const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('nob_'+k))??d}catch{return d}};
-const save=(k,v)=>{try{localStorage.setItem('nob_'+k,JSON.stringify(v))}catch{}};
+const save=(k,v)=>{try{localStorage.setItem('nob_'+k,JSON.stringify(v));return true}catch{return false}};
 let cfg=load('cfg',{skin:'',insp:false,hold:350,goal:0});
 cfg.sessions??=['Main']; cfg.pz??={}; cfg.ses??='Main';
 const key=n=>n=='Main'?'solves':'solves_'+n;
@@ -211,7 +232,7 @@ const FACES={R:[0,1],L:[0,-1],U:[1,1],D:[1,-1],F:[2,1],B:[2,-1]};
 let scramble='';
 function cube(moves){
  const st=[];
- [['U',1,1,'#d4d4cf'],['D',1,-1,'#c9a800'],['F',2,1,'#00733a'],['B',2,-1,'#003580'],['R',0,1,'#8c0f27'],['L',0,-1,'#cc4700']].forEach(([,a,s,c])=>{
+ [['U',1,1,'#e8e8e3'],['D',1,-1,'#e8bd00'],['F',2,1,'#00954a'],['B',2,-1,'#1557c0'],['R',0,1,'#c01c38'],['L',0,-1,'#e8630a']].forEach(([,a,s,c])=>{
   for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const p=[i,j];p.splice(a,0,s);const n=[0,0,0];n[a]=s;st.push({p,n,c})}
  });
  const rot=[([x,y,z])=>[x,z,-y],([x,y,z])=>[-z,y,x],([x,y,z])=>[y,-x,z]];
@@ -244,7 +265,7 @@ function picture(pz,m){
  else if(pz=='pyra'||pz=='skewb'){h=corner(pz,m).map(k=>`<polygon points="${k.d}" fill="${k.c}" stroke="#000" stroke-width=".6"/>`).join('');if(pz=='pyra')box='0 0 120 112'}
  el.setAttribute('viewBox',box);el.innerHTML=h;el.style.visibility=h?'':'hidden';
 }
-const COL={U:'#d4d4cf',D:'#c9a800',F:'#00733a',B:'#003580',R:'#8c0f27',L:'#cc4700'};
+const COL={U:'#e8e8e3',D:'#e8bd00',F:'#00954a',B:'#1557c0',R:'#c01c38',L:'#e8630a'};
 function big(n,m){
  const e=n-1,st=[],F={R:[0,1],L:[0,-1],U:[1,1],D:[1,-1],F:[2,1],B:[2,-1]};
  for(const f in F){const [a,s]=F[f];for(let i=-e;i<=e;i+=2)for(let j=-e;j<=e;j+=2){const p=[i,j];p.splice(a,0,s*e);const q=[0,0,0];q[a]=s;st.push({p,n:q,c:COL[f]})}}
@@ -352,6 +373,7 @@ let pen=0;
 function stop(ms){
  const t=Math.round(ms??performance.now()-t0);
  solves.push({t,p:pen,s:scramble,d:Date.now(),n:'',...(splits.length==3&&{sp:[...splits,t]})});
+ counted();
  cancelAnimationFrame(raf); setState('idle');
  $('time').textContent=show(solves.at(-1)); newScramble(); commit();
  const v=solves.map(val);if(v.length>1&&v.at(-1)<Math.min(...v.slice(0,-1)))party();
@@ -397,7 +419,7 @@ let longT,held=false;
 $('scr').onpointerdown=()=>{held=false;longT=setTimeout(()=>{if(cfg.noInput)return;held=true;const d=$('ask');d.innerHTML='<h3>Enter a scramble</h3><div class="row"><input id="own"></div><p class="row"><button id="no">Cancel</button><button id="yes">Use</button></p>';
  $('no').onclick=()=>d.close();$('yes').onclick=()=>{const v=clean($('own').value).trim();d.close();if(v)newScramble(v)};d.showModal()},600)};
 $('scr').onpointerup=$('scr').onpointercancel=$('scr').onpointerleave=()=>clearTimeout(longT);
-$('scr').onclick=()=>{if(!held)newScramble();held=false};
+$('scr').onclick=()=>{if(!held&&!insp)newScramble();held=false};
 $('copy').onclick=async e=>{
  const b=e.target;
  try{await navigator.clipboard.writeText(scramble)}catch{
@@ -408,8 +430,9 @@ $('copy').onclick=async e=>{
 };
 $('q').oninput=render;
 function open(i){
- const s=solves[i], d=$('dlg');
- d.innerHTML=`<h2>${show(s)}</h2><p class="mu">${new Date(s.d).toLocaleString()}</p><p>${s.s}</p><div class="row"><input id="note" placeholder="Note"></div><p class="row"><button id="a">+2</button><button id="b">DNF</button><button id="c">Delete</button><button id="x">Done</button></p>`;
+ const s=solves[i], d=$('dlg');d.onclick=null;
+ d.innerHTML=`<h2>${show(s)}</h2><p class="mu">${new Date(s.d).toLocaleString()}</p><p>${s.s}</p><div class="row"><input id="note" placeholder="Note"></div><p class="row"><button id="a">+2</button><button id="b">DNF</button><button id="c">Delete</button><button id="x">Done</button></p><p class="row"><button id="sh">Share</button>${siblings().length>1?`<select id="mv" aria-label="Move to session"><option value="">Move to…</option>${siblings().map((n,j)=>n==cfg.ses?'':`<option value="${j}">${clean(n.split('~')[1]||'Main')}</option>`).join('')}</select>`:''}</p>`;
+ $('sh').onclick=()=>share(s);if($('mv'))$('mv').onchange=e=>{if(e.target.value!=='')moveSolve(i,siblings()[e.target.value])};
  $('note').value=s.n; $('note').oninput=e=>{s.n=e.target.value;commit()};
  $('a').onclick=()=>{penalty(i,2);open(i)}; $('b').onclick=()=>{penalty(i,-1);open(i)};
  $('c').onclick=e=>sure(e.target,()=>{removeAt(i);d.close()});
@@ -438,7 +461,7 @@ function removeAt(i){
  $('toast').hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>$('toast').hidden=true,6000);
 }
 $('undo').onclick=()=>{
- const {k,x}=undone, here=k==key(cfg.ses), list=here?solves:load(k,[]);
+ if(!undone)return;const {k,x}=undone, here=k==key(cfg.ses), list=here?solves:load(k,[]);
  list.push(x); list.sort((a,b)=>a.d-b.d); save(k,list); $('toast').hidden=true; if(here)render();
 };
 $('split').checked=!!cfg.split; $('split').onchange=e=>{cfg.split=e.target.checked;save('cfg',cfg)};
@@ -516,11 +539,11 @@ $('clear').onclick=e=>sure(e.target,()=>{solves=[];$('time').textContent='0.00';
 const ALGS={
 '2-Look OLL':[['Edges: line',"F R U R' U' F'"],['Edges: L shape',"f R U R' U' f'"],['Edges: dot',"F R U R' U' F' f R U R' U' f'"],['Sune',"R U R' U R U2 R'"],['Anti-Sune',"R U2 R' U' R U' R'"],['H',"R U R' U R U' R' U R U2 R'"],['Pi',"R U2 R2 U' R2 U' R2 U2 R"],['Headlights',"R2 D R' U2 R D' R' U2 R'"],['T',"r U R' U' r' F R F'"],['Bowtie',"F' r U R' U' r' F R"]],
 '2-Look PLL':[['Corners: adjacent (T)',"R U R' U' R' F R2 U' R' U' R U R' F'"],['Corners: diagonal (Y)',"F R U' R' U' R U R' F' R U R' U' R' F R F'"],['Edges: Ua',"R U' R U R U R U' R' U' R2"],['Edges: Ub',"R2 U R U R' U' R' U' R' U R'"],['Edges: H',"M2 U M2 U2 M2 U M2"],['Edges: Z',"M' U M2 U M2 U M' U2 M2"]]};
-const FLIP={'#d4d4cf':'#c9a800','#c9a800':'#d4d4cf','#8c0f27':'#cc4700','#cc4700':'#8c0f27'};
+const FLIP={'#e8e8e3':'#e8bd00','#e8bd00':'#e8e8e3','#c01c38':'#e8630a','#e8630a':'#c01c38'};
 let F2L;
 function f2l(){
  const G=['U',"U'",'U2',"R U R'","R U' R'","R U2 R'","F' U F","F' U' F","F' U2 F","F R' F' R","R' F R F'"];
- const key=q=>{const st=cube(q);return ['#d4d4cf|#00733a|#8c0f27'.replace('#d4d4cf','#c9a800'),'#00733a|#8c0f27'].map(id=>{const g={};st.forEach(k=>(g[k.p]??=[]).push(k));const p=Object.values(g).find(a=>a.map(k=>k.c).sort().join('|')==id.split('|').sort().join('|'));return p[0].p+':'+p.find(k=>k.c=='#00733a').n}).join()};
+ const key=q=>{const st=cube(q);return ['#e8e8e3|#00954a|#c01c38'.replace('#e8e8e3','#e8bd00'),'#00954a|#c01c38'].map(id=>{const g={};st.forEach(k=>(g[k.p]??=[]).push(k));const p=Object.values(g).find(a=>a.map(k=>k.c).sort().join('|')==id.split('|').sort().join('|'));return p[0].p+':'+p.find(k=>k.c=='#00954a').n}).join()};
  const todo=[[[],0]],seen=new Set,cases=new Set,out=[];
  while(todo.length){todo.sort((a,b)=>a[1]-b[1]);const [q,n]=todo.shift(),k=key(q);if(seen.has(k))continue;seen.add(k);
   const fam=['',"U","U2","U'"].map(u=>key([...q,...(u?[u]:[])]));
@@ -532,7 +555,7 @@ function iso(a){
  const st=cube(inv(a).split(' ')),g={};st.forEach(k=>(g[k.p]??=[]).push(k.c));
  let h='';
  for(const {p,n,c} of st){const f=n[1]==1?0:n[2]==1?1:n[0]==1?2:-1;if(f<0)continue;
-  const grey=g[p].includes('#d4d4cf')&&g[p].length>1;
+  const grey=g[p].includes('#e8e8e3')&&g[p].length>1;
   const P=(x,y,z)=>[40+(x-z)*11.5,40+(x+z)*6.6-y*13.3];
   const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{const q=p.map(t=>t),ax=f==0?[0,2]:f==1?[0,1]:[2,1];q[ax[0]]+=u/2;q[ax[1]]+=v/2;q[f==0?1:f==1?2:0]=1.5;return P(...q)});
   h+=`<polygon points="${pts.join(' ')}" fill="${grey?'#555':FLIP[c]||c}" stroke="#000" stroke-width="1"/>`}
@@ -549,8 +572,8 @@ function solvesCase(k,orig,m){
  return U.some(pre=>U.some(post=>{
   const st=cube([...inv(orig).split(' '),...(pre?[pre]:[]),...m,...(post?[post]:[])]),mid={};
   st.forEach(t=>{if(t.p.filter(v=>v).length==1)mid[t.n]=t.c});
-  const up=st.find(t=>t.c=='#d4d4cf'&&t.p.filter(v=>v).length==1).n;
-  return st.every(t=>dot(t.p,up)!=1?t.c==mid[t.n]:k=='F2L'||(k=='OLL'?t.c!='#d4d4cf'||String(t.n)==String(up):t.c==mid[t.n]));
+  const up=st.find(t=>t.c=='#e8e8e3'&&t.p.filter(v=>v).length==1).n;
+  return st.every(t=>dot(t.p,up)!=1?t.c==mid[t.n]:k=='F2L'||(k=='OLL'?t.c!='#e8e8e3'||String(t.n)==String(up):t.c==mid[t.n]));
  }));
 }
 function edit(k,name,orig){
@@ -568,7 +591,7 @@ function edit(k,name,orig){
 const algs=()=>{
  const k=$('set').value, c=setList(k).map((x,i)=>[x,i]), id=n=>k+n;
  if($('weak').checked)c.sort((a,b)=>(mean5(b[0][0])??-1)-(mean5(a[0][0])??-1));
- $('algs').innerHTML=c.map(([[n,a,o],i])=>`<button class="item${picked.has(i)?' picked':''}" data-c="${i}">${(k=='F2L'?iso:pic)(o)}<span><span class="nm">${n}</span><br><b>${a}</b><br><span class="mu">${drills[n]?fmt(mean5(n)):'Not drilled'}</span>${marks[id(n)]&&marks[id(n)]!='New'?`<br><span class="mk">${marks[id(n)]}</span>`:''}</span></button>`).join('');
+ $('algs').innerHTML=c.map(([[n,a,o],i])=>`<button class="item${picked.has(i)?' picked':''}" data-c="${i}">${(k=='F2L'?iso:pic)(o)}<span><span class="nm">${n}</span><br><b>${a}</b><br><span class="mu">${drills[n]?fmt(mean5(n)):'Not drilled'}</span>${marks[id(n)]&&marks[id(n)]!='New'?`<br><span class="mk" data-m="${id(n)}">${marks[id(n)]}</span>`:''}</span></button>`).join('');
 };
 $('set').onchange=algs;
 let marks=load('marks',{}),picked=new Set,choosing=false;
@@ -652,7 +675,7 @@ function pic(a){
 let drills=load('drills',{});
 const mean5=n=>mean((drills[n]||[]));
 function drill([name,a,o=a],next){
- const d=$('dlg'); let start=0;
+ const d=$('dlg'); let start=0;d.onclick=null;
  const setup=inv(o)+['',' U'," U'",' U2'][Math.random()*4|0];
  d.innerHTML=`<h2>${name}</h2>${($('set').value=='F2L'?iso:pic)(o)}<p>Setup: ${setup}</p><p class="mu">Solve: ${a}</p><h2 id="dt">${drills[name]?fmt(mean5(name)):'0.00'}</h2><p class="row"><button id="go">Start</button><button id="mark">${marks[$('set').value+name]||'Mark'}</button><button id="watch">Watch in 3D</button><button id="edit">Edit algorithm</button>${next?'<button id="nx">Next case</button>':''}<button id="x">Close</button></p>`;
  if(next)$('nx').onclick=next;
@@ -690,7 +713,7 @@ function ganEvent(d){
  const s=d.getUint8(3);
  if(s==6){clearTimeout(holdT);setState('holding')}
  else if(s==1)setState('ready');
- else if(s==3){pen=0;if(insp){const el=performance.now()-insp;pen=el>17000?-1:el>15000?2:0}insp=0;t0=performance.now();setState('running');loop()}
+ else if(s==3){pen=0;splits=[];$('toast').hidden=true;if(insp){const el=performance.now()-insp;pen=el>17000?-1:el>15000?2:0}insp=0;t0=performance.now();setState('running');loop()}
  else if(s==4&&state=='running'&&d.byteLength>=8)stop(d.getUint8(4)*60000+d.getUint8(5)*1000+d.getUint16(6,true));
  else if(s==2||s==5){if(state!='running')setState('idle')}
 }
@@ -748,7 +771,7 @@ document.addEventListener('pointermove',e=>{
  if(nav.drag){const r=nav.getBoundingClientRect();go(Math.max(0,Math.min(4,(e.clientX-r.left)/r.width*5|0)));return}
  if(sx==null)return;const x=e.clientX-sx;if(!drag&&Math.abs(x)>14&&Math.abs(x)>Math.abs(e.clientY-sy)){drag=true;cancel()}
  if(drag){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(drag)$('v-'+tabs[cur].dataset.v).style.transform=`translateX(${x*.4}px)`})}});
-const end=e=>{nav.drag=false;if(drag){$('v-'+tabs[cur].dataset.v).style.transform='';const x=e.clientX-sx;if(Math.abs(x)>60)go(cur+(x<0?1:-1))}sx=null;drag=false};
+const end=e=>{nav.drag=false;if(drag){$('v-'+tabs[cur].dataset.v).style.transform='';const x=e.clientX-sx;if(e.type=='pointerup'&&Math.abs(x)>60)go(cur+(x<0?1:-1))}sx=null;drag=false};
 document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
 const box=document.createElement('div');box.className='card';
 const tog=(k,t)=>`<label class="row"><input type="checkbox" data-x="${k}"> ${t}</label>`;
@@ -768,7 +791,7 @@ for(const el of box.querySelectorAll('[data-x]')){const k=el.dataset.x,c=el.type
 $('rc').onclick=()=>{delete cfg.tc;delete cfg.sc;save('cfg',cfg);apply()};
 $('bgb').onclick=()=>$('bgf').click();$('bgx').onclick=()=>{save('bg','');apply()};
 $('bgf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image;
- im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);save('bg',c.toDataURL('image/jpeg',.75));URL.revokeObjectURL(im.src);apply()};im.src=URL.createObjectURL(f)};
+ im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(!save('bg',c.toDataURL('image/jpeg',.75)))alert('That photo is too large to save');URL.revokeObjectURL(im.src);apply()};im.src=URL.createObjectURL(f)};
 /* Back button cancels a running solve */
 new MutationObserver(()=>{const run=state=='running';if(run&&cfg.back&&!history.state?.solve)history.pushState({solve:1},'');else if(!run&&history.state?.solve)history.back()}).observe(document.body,{attributeFilter:['class']});
 addEventListener('popstate',()=>{if(state=='running'){cancelAnimationFrame(raf);insp=0;$('time').textContent=fmt(0);setState('idle')}});
@@ -830,14 +853,151 @@ $('pok').onclick=()=>{$('pick').close();target.value=toHex();target.dispatchEven
 $('pick').onclick=e=>{if(e.target==$('pick')&&e.clientY<$('pick').getBoundingClientRect().top)$('pick').close()};
 $('sesBtn').onclick=()=>{const k=pzOf(cfg.ses),base=k=='333'?'Main':k,d=$('dlg'),list=[base,...cfg.sessions.filter(n=>n.startsWith(base+'~'))];
  const use=n=>{cfg.pz[n]=k;d.close();switchTo(n)};
- d.innerHTML='<h3>Sessions</h3>'+list.map((n,i)=>`<button class="item" data-s="${i}">${clean(n.split('~')[1]||'Main')}${n==cfg.ses?' ✓':''}</button>`).join('')+'<p class="row"><input id="sn" maxlength="12" placeholder="New session name"><button id="add">Add</button></p>';
- d.onclick=e=>{const b=e.target.closest('[data-s]');if(b)use(list[b.dataset.s]);else if(e.target.id=='add'){const n=clean($('sn').value).replace(/~/g,'').trim();if(n)use(n=='Main'?base:base+'~'+n)}else if(e.target==d)d.close()};d.showModal()};
+ d.innerHTML='<h3>Sessions</h3>'+list.map((n,i)=>`<div class="row"><button class="item" style="flex:1;width:auto" data-s="${i}">${clean(n.split('~')[1]||'Main')}${n==cfg.ses?' ✓':''}</button>${i?`<button style="margin-top:8px" data-rn="${i}">Rename</button><button style="margin-top:8px" data-rm="${i}">Delete</button>`:''}</div>`).join('')+'<p class="row"><input id="sn" maxlength="12" placeholder="New session name"><button id="add">Add</button></p>';
+ d.onclick=e=>{const b=e.target.closest('[data-s]');const r=e.target.closest('[data-rn]'),x=e.target.closest('[data-rm]');if(b)use(list[b.dataset.s]);else if(r)renameSession(list[r.dataset.rn]);else if(x)deleteSession(list[x.dataset.rm]);else if(e.target.id=='add'){const n=clean($('sn').value).replace(/~/g,'').trim();if(n)use(n=='Main'?base:base+'~'+n)}else if(e.target==d)d.close()};d.showModal()};
 function party(){
  $('sub').textContent='🎉 New best!';navigator.vibrate?.([60,50,60,50,150]);
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  for(let i=0;i<40;i++){const c=document.createElement('i');c.style.cssText=`position:fixed;left:50%;top:35%;width:8px;height:12px;z-index:30;pointer-events:none;background:hsl(${i*47} 90% 60%)`;document.body.append(c);
   c.animate([{transform:'none',opacity:1},{transform:`translate(${(Math.random()-.5)*90}vw,${Math.random()*70-20}vh) rotate(${Math.random()*900}deg)`,opacity:0}],{duration:1100+Math.random()*500,easing:'cubic-bezier(.1,.7,.6,1)'}).onfinish=()=>c.remove()}
 }
+/* Extra buttons: previous, manual time, daily, cross, share */
+function popup(html,ok,label='Save'){
+ const d=$('ask');d.innerHTML=html+`<p class="row center"><button id="no">${ok?'Cancel':'Close'}</button>${ok?`<button id="yes">${label}</button>`:''}</p>`;
+ $('no').onclick=()=>d.close();if(ok)$('yes').onclick=()=>{if(ok()!==false)d.close()};if(!d.open)d.showModal();
+}
+$('prevS').onclick=()=>{
+ if(insp)return;
+ const i=prev.findLastIndex(x=>x.k==cfg.ses);
+ if(i<0){$('sub').textContent='No earlier scramble';return}
+ newScramble(prev.splice(i,1)[0].m,true);
+};
+function parseTime(t){
+ const g=t.trim().replace(',','.').match(/^(?:(\d+):(?=[0-5]?\d(?:\.|$)))?(\d+(?:\.\d{1,3})?)$/);
+ const ms=g?Math.round(((+g[1]||0)*60+ +g[2])*1000):0;
+ return ms>0&&ms<36e5*10?ms:null;
+}
+$('addT').onclick=()=>insp||popup('<h3>Add a time</h3><p class="mu" id="why">Seconds or minutes, like 12.34 or 1:02.34. It’s saved with the scramble shown.</p><div class="row"><input id="own" inputmode="text" autocomplete="off"></div>',()=>{
+ const t=parseTime($('own').value);
+ if(t==null){$('why').textContent='Enter a time like 12.34 or 1:02.34.';return false}
+ solves.push({t,p:0,s:scramble,d:Date.now(),n:''});counted();$('time').textContent=fmt(t);newScramble();commit();
+});
+
+/* Daily scramble: seeded by the date and puzzle, so everyone gets the same one */
+function seeded(text){
+ let a=2166136261;for(const ch of text)a=Math.imul(a^ch.charCodeAt(0),16777619);
+ return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};
+}
+$('daily').onclick=()=>{
+ const pz=pzOf(cfg.ses);if(insp||pz=='other')return;
+ const n=new Date(),day=[n.getFullYear(),n.getMonth()+1,n.getDate()].join('-');
+ newScramble(scrambleFor(pz,seeded(day+' '+pz)));
+ $('sub').textContent='Daily scramble for '+n.toLocaleDateString();
+};
+
+/* Shortest cross: a table of every position of the four cross edges */
+let crossT;
+const TURNS=['U','D','R','L','F','B'].flatMap(f=>[f,f+"'",f+'2']);
+function crossTable(){
+ if(crossT)return crossT;
+ const solved=cube([]),edge=k=>k.p.filter(v=>v).length==1+1,ids=solved.map((k,i)=>[k,i]).filter(([k])=>edge(k)).map(x=>x[1]);
+ const where=k=>k.p+'|'+k.n,index=new Map(ids.map((s,i)=>[where(solved[s]),i]));
+ const move=TURNS.map(m=>{const st=cube([m]);return ids.map(s=>index.get(where(st[s])))});
+ const goal=ids.map((s,i)=>[solved[s],i]).filter(([k])=>k.n[1]==-1).map(x=>x[1]);
+ const code=a=>a[0]+24*(a[1]+24*(a[2]+24*a[3])),next=(c,m)=>{const t=move[m];return t[c%24]+24*(t[(c/24|0)%24]+24*(t[(c/576|0)%24]+24*t[c/13824|0]))};
+ const dist=new Int8Array(331776).fill(-1),queue=[code(goal)];dist[queue[0]]=0;
+ for(let i=0;i<queue.length;i++){const c=queue[i];for(let m=0;m<18;m++){const d=next(c,m);if(dist[d]<0){dist[d]=dist[c]+1;queue.push(d)}}}
+ return crossT={solved,ids,index,where,goal,code,next,dist};
+}
+/* Rotation that puts each color on the bottom, starting white top, green front */
+const CROSS={White:'z2',Yellow:'',Green:"x'",Blue:'x',Red:'z',Orange:"z'"};
+function solveCross(scr,color){
+ const T=crossTable(),rot=CROSS[color],st=cube([...scr,...(rot?[rot]:[])]);
+ const centre=n=>st.find(k=>String(k.n)==String(n)&&k.p.filter(v=>v).length==1).c,bottom=centre([0,-1,0]);
+ const pos=T.goal.map(g=>{const target=T.solved[T.ids[g]],side=target.p.map((v,i)=>i==1?0:v),want=centre(side);
+  const hit=T.ids.find(s=>st[s].c==bottom&&st.some(o=>o!==st[s]&&String(o.p)==String(st[s].p)&&o.c==want));
+  return T.index.get(T.where(st[hit]))});
+ let c=T.code(pos);const out=[];
+ while(T.dist[c]>0){const m=TURNS.findIndex((_,i)=>T.dist[T.next(c,i)]==T.dist[c]-1);out.push(TURNS[m]);c=T.next(c,m)}
+ return {rot,moves:out};
+}
+$('crossB').onclick=()=>{
+ if(!['333','oh','fmc'].includes(pzOf(cfg.ses))){popup('<h3>Cross trainer</h3><p>This works with 3x3, 3x3 OH and FMC scrambles.</p>');return}
+ const scr=scramble.split(/\s+/).filter(x=>/^[RLUDFB](2|')?$/.test(x));
+ popup(`<h3>Shortest cross</h3><p class="mu">Scramble with white on top and green in front.</p><div class="row"><select id="cc" aria-label="Cross color">${Object.keys(CROSS).map(n=>`<option>${n}</option>`).join('')}</select><button id="reveal">Show solution</button></div><p id="sol"></p>`);
+ $('cc').value=cfg.cross||'White';
+ const hide=()=>$('sol').textContent='Try it in your head first.';hide();
+ $('cc').onchange=()=>{cfg.cross=$('cc').value;save('cfg',cfg);hide()};
+ $('reveal').onclick=()=>{const {rot,moves}=solveCross(scr,$('cc').value);
+  $('sol').textContent=(rot?`Rotate ${rot}, then: `:'')+(moves.length?`${moves.join(' ')} (${moves.length} moves)`:'the cross is already solved')};
+};
+
+/* Share card */
+function share(s){
+ const cv=document.createElement('canvas'),g=cv.getContext('2d'),pz=pzOf(cfg.ses),best=Math.min(...solves.map(val));
+ cv.width=1080;cv.height=1350;g.fillStyle='#000';g.fillRect(0,0,1080,1350);g.textAlign='center';
+ const text=(t,y,size,color='#f5f7fa',weight=600)=>{g.fillStyle=color;g.font=`${weight} ${size}px sans-serif`;g.fillText(t,540,y,1000)};
+ text('LAST LAYER',100,40,'#9aa3b2');
+ text(PUZ[pz][0]+(isFinite(best)&&val(s)==best?' personal best':' solve'),210,56,'#ffd500');
+ text(show(s),410,200,'#fff',800);
+ g.font='600 40px sans-serif';
+ let lines=[];for(const part of s.s.split('\n').filter(Boolean)){let l='';for(const w of part.trim().split(/\s+/)){if(l&&g.measureText(l+'  '+w).width>940){lines.push(l);l=w}else l=l?l+'  '+w:w}lines.push(l)}
+ const size=Math.min(40,Math.floor(360/Math.max(1,lines.length)/1.35));
+ lines.forEach((l,i)=>text(l,500+i*size*1.35,size));
+ if(['333','oh','bld3','fmc'].includes(pz)){
+  const at=([x,y,z],[a,b,c])=>b==1?[1,0,x,z]:b==-1?[1,2,x,-z]:c==1?[1,1,x,-y]:c==-1?[3,1,-x,-y]:a==1?[2,1,-z,-y]:[0,1,z,-y];
+  for(const k of cube(s.s.split(/\s+/).filter(x=>/^[RLUDFB](2|')?$/.test(x)))){const [ox,oy,a,b]=at(k.p,k.n);g.fillStyle=k.c;g.fillRect(177+ox*186+(a+1)*56,720+oy*170+(b+1)*56,52,52)}
+ }
+ text(new Date(s.d).toLocaleDateString(),1315,36,'#9aa3b2');
+ const url=cv.toDataURL('image/png'),bytes=Uint8Array.from(atob(url.split(',')[1]),ch=>ch.charCodeAt(0));
+ const file=new File([bytes],'last-layer-solve.png',{type:'image/png'});
+ const down=()=>{const a=document.createElement('a');a.href=url;a.download=file.name;a.click()};
+ if(navigator.canShare?.({files:[file]}))navigator.share({files:[file]}).catch(e=>{if(e.name!='AbortError')down()});else down();
+}
+$('shareB').onclick=()=>{
+ const best=Math.min(...solves.map(val));
+ if(!isFinite(best)){$('sub').textContent='No finished solve to share yet';return}
+ share(solves.find(x=>val(x)==best));
+};
+
+/* Backup reminder every 100 new solves */
+function counted(){cfg.unsaved=(cfg.unsaved||0)+1;save('cfg',cfg);nag()}
+function nag(){$('nag').hidden=!(cfg.unsaved>=100)}
+$('nag').onclick=()=>$('exp').click();
+$('exp').addEventListener('click',()=>{cfg.unsaved=0;save('cfg',cfg);nag()});
+nag();
+
+/* Rename and delete sessions */
+function sessionName(base,v){const n=clean(v).replace(/~/g,'').trim();return n&&n!='Main'?base+'~'+n:null}
+function renameSession(old){
+ const base=old.split('~')[0];
+ popup('<h3>Rename session</h3><p class="mu" id="why">Up to 12 characters.</p><div class="row"><input id="own" maxlength="12"></div>',()=>{
+  const n=sessionName(base,$('own').value);
+  if(n==old)return;
+  if(!n||cfg.sessions.includes(n)){$('why').textContent='Pick a name that isn’t already used.';return false}
+  if(!save(key(n),load(key(old),[]))){$('why').textContent='Storage is full, so it couldn’t be renamed.';return false}
+  dropSession(old,n);
+ });
+ $('own').value=old.split('~')[1];
+}
+function dropSession(old,to){
+ cfg.sessions=cfg.sessions.map(x=>x==old?to:x).filter((x,i,a)=>x&&a.indexOf(x)==i);
+ cfg.pz[to||'']=cfg.pz[old];delete cfg.pz[''];delete cfg.pz[old];
+ try{localStorage.removeItem('nob_'+key(old))}catch{}
+ undone=null;$('toast').hidden=true;$('dlg').close();
+ if(cfg.ses==old)switchTo(to||(pzOf(old.split('~')[0])=='333'?'Main':old.split('~')[0]));else save('cfg',cfg);
+}
+function deleteSession(n){
+ popup(`<h3>Delete “${clean(n.split('~')[1])}”?</h3><p class="mu">Its ${(n==cfg.ses?solves:load(key(n),[])).length} solves will be gone for good.</p>`,()=>dropSession(n),'Delete');
+}
+function moveSolve(i,to){
+ const list=load(key(to),[]),x=solves[i];
+ if(!save(key(to),[...list,x].sort((a,b)=>a.d-b.d))){alert('Storage is full, so it couldn’t be moved');return}
+ solves.splice(i,1);if(!cfg.sessions.includes(to))cfg.sessions.push(to);cfg.pz[to]=pzOf(cfg.ses);save('cfg',cfg);
+ $('toast').hidden=true;$('dlg').close();$('time').textContent='0.00';commit();
+}
+const siblings=()=>{const k=pzOf(cfg.ses),base=k=='333'?'Main':k;return[base,...cfg.sessions.filter(n=>n.startsWith(base+'~'))]};
+
 skin();setState('idle');look();newScramble();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
