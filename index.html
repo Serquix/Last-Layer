@@ -287,7 +287,7 @@ header{gap:12px}
  <label class="row"><input type="checkbox" id="split"> Split timing on 3x3 (tap after cross, F2L, OLL, then PLL)</label>
  <p>Hold delay: <span id="holdLbl"></span> ms</p><input type="range" id="hold" min="150" max="900" step="50">
  <p><button id="bt">Connect GAN timer</button> <span class="mu" id="btMsg"></span></p>
- <p><button id="clear" style="color:#ef4444">Clear these times</button></p></div>
+ <p><button id="clear" class="danger">Clear these times</button></p></div>
 </section>
 </main>
 <div id="toast" hidden>Solve deleted <button id="undo">Undo</button></div>
@@ -1315,6 +1315,7 @@ addEventListener('resize',()=>setTimeout(()=>{fit();render()},150));
 lay();ring();
 }
 </script>
+<style>.danger{width:100%;min-height:48px;color:#ef4444}#v-history>.danger{margin-top:8px}</style>
 <style>#prev{margin-left:0}#v-train .row.center{margin:16px 0 6px;gap:12px}</style>
 <style>#list .item{align-items:center;padding:8px 8px 8px 12px;margin-top:8px;border:1px solid var(--bd);border-radius:14px;cursor:pointer}.qa{display:flex;gap:6px;flex:none}.qa button{padding:8px 10px;font-size:.85rem}#q{flex-basis:100%}</style>
 <script>document.getElementById("splash")?.addEventListener("click",e=>e.currentTarget.remove())</script>
@@ -1386,12 +1387,12 @@ panels.presets.prepend(rnd);
 tune();
 
 /* Delete every solve in every session and puzzle */
-const da=document.createElement('button');da.textContent='Delete all solves';da.style.color='#ef4444';
+const da=document.createElement('button');da.textContent='Delete all solves';da.className='danger';
 da.onclick=()=>popup('<h3>Delete all solves?</h3><p class="mu">This removes every time in every session and puzzle, and can’t be undone. Export a backup first if you might want them.</p>',()=>{
  Object.keys(localStorage).filter(k=>/^nob_solves(_|$)/.test(k)).forEach(k=>localStorage.removeItem(k));
  cfg.unsaved=0;save('cfg',cfg);location.reload();
 },'Delete all');
-const wrap=document.createElement('p');wrap.append(da);$('clear').parentElement.after(wrap);
+$('list').after(da);
 
 /* Reset all settings, keeping solves and training data */
 const fr=document.createElement('button');fr.textContent='Reset all settings';fr.style.color='#ef4444';fr.style.flex='none';
