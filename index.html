@@ -211,16 +211,14 @@ nav svg{width:20px;height:20px}
  <div id="scr" class="hide" title="New scramble"></div>
  
  <div id="zone"><div id="box"><div id="time">0.00</div></div><div class="mu" id="sub"></div><div class="mu hide" id="gl"></div></div>
- <div class="row center hide" id="acts"><button id="p2">+2</button><button id="dnf">DNF</button><button id="del">Delete</button><button id="copy">Copy</button></div>
- <div class="row center hide" id="tools"><button id="prevS">Prev</button><button id="addT">Add time</button><button id="daily">Daily</button><button id="crossB">Cross</button><button id="shareB">Share</button></div>
- <button id="nag" class="hide" hidden>100+ new solves. Tap to back up.</button>
+ <div class="row center hide" id="acts"><button id="p2">+2</button><button id="dnf">DNF</button><button id="del">Delete</button></div>
  <div id="low" class="hide"><div id="recent"></div><svg id="net" viewBox="0 0 123 92" role="img" aria-label="Scrambled cube"></svg></div>
  <svg id="trend" class="hide" viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label="Last 50 times"></svg>
  <div class="stats hide" id="stats"></div>
 </section>
 
 <section id="v-history">
- <div class="row"><input id="q" placeholder="Search solves or notes"><button id="exp">Export</button><button id="imp">Import</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+ <div class="row"><input id="q" placeholder="Search solves or notes"><button id="exp">Export</button><button id="imp">Import</button><button id="addT">Add time</button><input type="file" id="file" accept=".json,application/json" hidden></div>
  <div id="list"></div>
 </section>
 
@@ -238,7 +236,7 @@ nav svg{width:20px;height:20px}
 </section>
 
 <section id="v-train">
- <div class="card"><b>Algorithm player</b><svg id="cube3" viewBox="-2.8 -2.8 5.6 5.6" role="img" aria-label="3D cube, drag to turn"></svg><p id="moves" class="mu">Type an algorithm, then tap Play.</p><div class="row"><input id="alg" value="R U R' U'" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Algorithm"></div><div class="row center"><button id="prev">◀</button><button id="play">Play</button><button id="next">▶</button><button id="rst">Reset</button></div><label><input type="checkbox" id="fromCase"> Start from the case it solves</label></div>
+ <div class="card"><b>Algorithm player</b><svg id="cube3" viewBox="-2.8 -2.8 5.6 5.6" role="img" aria-label="3D cube, drag to turn"></svg><p id="moves" class="mu">Type an algorithm, then tap Play.</p><div class="row"><input id="alg" value="R U R' U'" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Algorithm"></div><div class="row center"><button id="prev">◀</button><button id="play">Play</button><button id="next">▶</button><button id="rst">Reset</button></div><input type="checkbox" id="fromCase" hidden></div>
  <div class="card"><div class="row"><b>Algorithms</b><select id="set"><option>F2L</option><option>2-Look OLL</option><option>2-Look PLL</option><option>OLL</option><option>PLL</option></select><label><input type="checkbox" id="weak"> Weakest first</label></div><div class="row"><button id="choose">Choose cases</button><button id="train">Train random</button></div><div id="algs"></div></div>
  <div class="card"><b>Metronome</b><div class="row"><input id="bpm" type="number" value="90" min="30" max="260"><button id="metro">Start</button><button id="tap">Tap tempo</button></div></div>
 </section>
@@ -374,7 +372,7 @@ function render(){
  below();
  const q=$('q').value.toLowerCase();
  if($('v-history').classList.contains('on'))$('list').innerHTML=solves.map((s,i)=>[s,i]).reverse().filter(([s])=>(show(s)+' '+s.n+' '+s.s).toLowerCase().includes(q)).slice(0,200)
-  .map(([s,i])=>`<button class="item" data-i="${i}"><span>${i+1}. ${show(s)}</span><span class="mu">${new Date(s.d).toLocaleDateString()}${s.n?' 📝':''}</span></button>`).join('')||'<p class="mu">No solves to show. Time one on the Timer tab.</p>';
+  .map(([s,i])=>`<div class="item" data-i="${i}"><span>${i+1}. ${show(s)}${s.n?' 📝':''}<br><small class="mu">${new Date(s.d).toLocaleDateString()}</small></span><span class="qa"><button data-a="2" class="${s.p==2?'on-btn':''}">+2</button><button data-a="-1" class="${s.p<0?'on-btn':''}">DNF</button><button data-a="x">Delete</button></span></div>`).join('')||'<p class="mu">No solves to show. Time one on the Timer tab.</p>';
  const a=avg(5), g=cfg.goal;
  $('goalMsg').textContent=!g?'No goal set':a==null?`Goal ${g}s. Do 5 solves to compare.`:!isFinite(a)?'Current Ao5 is DNF':a<=g*1000?`Goal reached: Ao5 is ${fmt(a)}`:`${fmt(a-g*1000)}s to go`;
  const days={}; solves.forEach(s=>{const k=new Date(s.d).toDateString();days[k]=(days[k]||0)+1});
@@ -459,11 +457,12 @@ $('dnf').onclick=()=>penalty(solves.length-1,-1);
 $('del').onclick=e=>solves.length&&sure(e.target,()=>{removeAt(solves.length-1);$('time').textContent='0.00'});
 
 let longT,held=false;
-$('scr').onpointerdown=()=>{held=false;longT=setTimeout(()=>{if(cfg.noInput)return;held=true;const d=$('ask');d.innerHTML='<h3>Enter a scramble</h3><div class="row"><input id="own"></div><p class="row"><button id="no">Cancel</button><button id="yes">Use</button></p>';
+$('scr').onpointerdown=()=>{held=false;longT=setTimeout(()=>{if(cfg.noInput)return;held=true;const d=$('ask');d.innerHTML='<h3>Enter a scramble</h3><div class="row"><input id="own"></div><p class="row"><button id="no">Cancel</button><button id="yes">Use</button></p><p class="row"><button id="pv">Previous scramble</button><button id="copy">Copy scramble</button></p>';
+  $('pv').onclick=()=>{d.close();previous()};$('copy').onclick=copyScramble;
  $('no').onclick=()=>d.close();$('yes').onclick=()=>{const v=clean($('own').value).trim();d.close();if(v)newScramble(v)};d.showModal()},600)};
 $('scr').onpointerup=$('scr').onpointercancel=$('scr').onpointerleave=()=>clearTimeout(longT);
 $('scr').onclick=()=>{if(!held&&!insp)newScramble();held=false};
-$('copy').onclick=async e=>{
+const copyScramble=async e=>{
  const b=e.target;
  try{await navigator.clipboard.writeText(scramble)}catch{
   const t=document.createElement('textarea');t.value=scramble;t.style.cssText='position:fixed;opacity:0;user-select:text;-webkit-user-select:text';
@@ -474,15 +473,16 @@ $('copy').onclick=async e=>{
 $('q').oninput=render;
 function open(i){
  const s=solves[i], d=$('dlg');d.onclick=null;
- d.innerHTML=`<h2>${show(s)}</h2><p class="mu">${new Date(s.d).toLocaleString()}</p><p>${s.s}</p><div class="row"><input id="note" placeholder="Note"></div><p class="row"><button id="a">+2</button><button id="b">DNF</button><button id="c">Delete</button><button id="x">Done</button></p><p class="row"><button id="sh">Share</button>${siblings().length>1?`<select id="mv" aria-label="Move to session"><option value="">Move to…</option>${siblings().map((n,j)=>n==cfg.ses?'':`<option value="${j}">${clean(n.split('~')[1]||'Main')}</option>`).join('')}</select>`:''}</p>`;
- $('sh').onclick=()=>share(s);if($('mv'))$('mv').onchange=e=>{if(e.target.value!=='')moveSolve(i,siblings()[e.target.value])};
+ d.innerHTML=`<h2 tabindex="-1" autofocus style="outline:0">${show(s)}</h2><p class="mu">${new Date(s.d).toLocaleString()}</p><p>${s.s}</p><div class="row"><input id="note" placeholder="Note"></div><p class="row"><button id="a">+2</button><button id="b">DNF</button><button id="c">Delete</button><button id="x">Done</button></p><p class="row">${siblings().length>1?`<select id="mv" aria-label="Move to session"><option value="">Move to…</option>${siblings().map((n,j)=>n==cfg.ses?'':`<option value="${j}">${clean(n.split('~')[1]||'Main')}</option>`).join('')}</select>`:''}</p>`;
+ if($('mv'))$('mv').onchange=e=>{if(e.target.value!=='')moveSolve(i,siblings()[e.target.value])};
  $('note').value=s.n; $('note').oninput=e=>{s.n=e.target.value;commit()};
  $('a').onclick=()=>{penalty(i,2);open(i)}; $('b').onclick=()=>{penalty(i,-1);open(i)};
  $('c').onclick=e=>sure(e.target,()=>{removeAt(i);d.close()});
  $('x').onclick=()=>d.close();
  if(!d.open)d.showModal();
 }
-$('recent').onclick=$('list').onclick=e=>{const b=e.target.closest('[data-i]');if(b)open(+b.dataset.i)};
+$('recent').onclick=$('list').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,a=e.target.dataset.a;
+ if(!a)open(i);else if(a=='x')sure(e.target,()=>removeAt(i));else penalty(i,+a)};
 $('exp').onclick=()=>{
  const all=Object.fromEntries(cfg.sessions.map(n=>[n,load(key(n),[])]));
  all[cfg.ses]=solves;
@@ -819,7 +819,7 @@ document.addEventListener('pointerup',end);document.addEventListener('pointercan
 const box=document.createElement('div');box.className='card';
 const tog=(k,t)=>`<label class="row"><input type="checkbox" data-x="${k}"> ${t}</label>`;
 const pick=(k,t,o)=>`<label class="row"><select data-x="${k}">${o.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select> ${t}</label>`;
-box.innerHTML='<b>More options</b>'+tog('back','Back button cancels solve')+tog('hideD','Hide decimals while solving')+pick('dec','Time decimals',[[2,'0.01'],[3,'0.001']])+tog('awake','Keep screen on')+tog('one','Single-column statistics')+tog('input','Long press to enter scramble')
+box.innerHTML='<b>More options</b>'+tog('back','Back button cancels solve')+tog('hideD','Hide decimals while solving')+pick('dec','Time decimals',[[2,'0.01'],[3,'0.001']])+tog('awake','Keep screen on')+tog('one','Single-column statistics')+tog('input','Long press scramble for options')
 +pick('font','Timer font',[['inherit','Default'],['monospace','Mono'],['serif','Serif'],['ui-rounded,cursive','Rounded']])
 +'<label class="row"><input type="color" data-x="tc" value="#ffffff"> Timer color</label><label class="row"><input type="color" data-x="sc" value="#ffffff"> Scramble color</label><p class="row"><button id="rc">Reset colors</button></p><p class="row"><button id="bgb">Background photo</button><button id="bgx">Remove photo</button><input type="file" id="bgf" accept="image/*" hidden></p>';
 $('v-settings').append(box);
@@ -868,7 +868,7 @@ function step(){
   if(k<1){turn=end*k;draw();anim=requestAnimationFrame(run)}else{turn=0;anim=0;at++;draw();if(playing)step();if(at>=seq.length)halt()}};
  anim=requestAnimationFrame(run);
 }
-$('alg').oninput=read;$('fromCase').onchange=()=>{halt();at=0;draw()};
+$('alg').oninput=e=>{if(e)$('fromCase').checked=false;read()};$('fromCase').onchange=()=>{halt();at=0;draw()};
 $('play').onclick=()=>{if(playing){halt();draw();return}if(at>=seq.length)at=0;playing=true;$('play').textContent='Pause';step()};
 $('next').onclick=()=>{halt();step()};$('prev').onclick=()=>{halt();at=Math.max(0,at-1);draw()};$('rst').onclick=()=>{halt();at=0;yaw=.55;pitch=-.55;draw()};
 $('cube3').onpointerdown=e=>{grab=[e.clientX,e.clientY];$('cube3').setPointerCapture(e.pointerId)};
@@ -909,7 +909,7 @@ function popup(html,ok,label='Save'){
  const d=$('ask');d.innerHTML=html+`<p class="row center"><button id="no">${ok?'Cancel':'Close'}</button>${ok?`<button id="yes">${label}</button>`:''}</p>`;
  $('no').onclick=()=>d.close();if(ok)$('yes').onclick=()=>{if(ok()!==false)d.close()};if(!d.open)d.showModal();
 }
-$('prevS').onclick=()=>{
+function previous(){
  if(insp)return;
  const i=prev.findLastIndex(x=>x.k==cfg.ses);
  if(i<0){$('sub').textContent='No earlier scramble';return}
@@ -926,87 +926,10 @@ $('addT').onclick=()=>insp||popup('<h3>Add a time</h3><p class="mu" id="why">Sec
  solves.push({t,p:0,s:scramble,d:Date.now(),n:''});counted();$('time').textContent=fmt(t);newScramble();commit();
 });
 
-/* Daily scramble: seeded by the date and puzzle, so everyone gets the same one */
-function seeded(text){
- let a=2166136261;for(const ch of text)a=Math.imul(a^ch.charCodeAt(0),16777619);
- return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};
-}
-$('daily').onclick=()=>{
- const pz=pzOf(cfg.ses);if(insp||pz=='other')return;
- const n=new Date(),day=[n.getFullYear(),n.getMonth()+1,n.getDate()].join('-');
- newScramble(scrambleFor(pz,seeded(day+' '+pz)));
- $('sub').textContent='Daily scramble for '+n.toLocaleDateString();
-};
-
-/* Shortest cross: a table of every position of the four cross edges */
-let crossT;
-const TURNS=['U','D','R','L','F','B'].flatMap(f=>[f,f+"'",f+'2']);
-function crossTable(){
- if(crossT)return crossT;
- const solved=cube([]),edge=k=>k.p.filter(v=>v).length==1+1,ids=solved.map((k,i)=>[k,i]).filter(([k])=>edge(k)).map(x=>x[1]);
- const where=k=>k.p+'|'+k.n,index=new Map(ids.map((s,i)=>[where(solved[s]),i]));
- const move=TURNS.map(m=>{const st=cube([m]);return ids.map(s=>index.get(where(st[s])))});
- const goal=ids.map((s,i)=>[solved[s],i]).filter(([k])=>k.n[1]==-1).map(x=>x[1]);
- const code=a=>a[0]+24*(a[1]+24*(a[2]+24*a[3])),next=(c,m)=>{const t=move[m];return t[c%24]+24*(t[(c/24|0)%24]+24*(t[(c/576|0)%24]+24*t[c/13824|0]))};
- const dist=new Int8Array(331776).fill(-1),queue=[code(goal)];dist[queue[0]]=0;
- for(let i=0;i<queue.length;i++){const c=queue[i];for(let m=0;m<18;m++){const d=next(c,m);if(dist[d]<0){dist[d]=dist[c]+1;queue.push(d)}}}
- return crossT={solved,ids,index,where,goal,code,next,dist};
-}
-/* Rotation that puts each color on the bottom, starting white top, green front */
-const CROSS={White:'z2',Yellow:'',Green:"x'",Blue:'x',Red:'z',Orange:"z'"};
-function solveCross(scr,color){
- const T=crossTable(),rot=CROSS[color],st=cube([...scr,...(rot?[rot]:[])]);
- const centre=n=>st.find(k=>String(k.n)==String(n)&&k.p.filter(v=>v).length==1).c,bottom=centre([0,-1,0]);
- const pos=T.goal.map(g=>{const target=T.solved[T.ids[g]],side=target.p.map((v,i)=>i==1?0:v),want=centre(side);
-  const hit=T.ids.find(s=>st[s].c==bottom&&st.some(o=>o!==st[s]&&String(o.p)==String(st[s].p)&&o.c==want));
-  return T.index.get(T.where(st[hit]))});
- let c=T.code(pos);const out=[];
- while(T.dist[c]>0){const m=TURNS.findIndex((_,i)=>T.dist[T.next(c,i)]==T.dist[c]-1);out.push(TURNS[m]);c=T.next(c,m)}
- return {rot,moves:out};
-}
-$('crossB').onclick=()=>{
- if(!['333','oh','fmc'].includes(pzOf(cfg.ses))){popup('<h3>Cross trainer</h3><p>This works with 3x3, 3x3 OH and FMC scrambles.</p>');return}
- const scr=scramble.split(/\s+/).filter(x=>/^[RLUDFB](2|')?$/.test(x));
- popup(`<h3>Shortest cross</h3><p class="mu">Scramble with white on top and green in front.</p><div class="row"><select id="cc" aria-label="Cross color">${Object.keys(CROSS).map(n=>`<option>${n}</option>`).join('')}</select><button id="reveal">Show solution</button></div><p id="sol"></p>`);
- $('cc').value=cfg.cross||'White';
- const hide=()=>$('sol').textContent='Try it in your head first.';hide();
- $('cc').onchange=()=>{cfg.cross=$('cc').value;save('cfg',cfg);hide()};
- $('reveal').onclick=()=>{const {rot,moves}=solveCross(scr,$('cc').value);
-  $('sol').textContent=(rot?`Rotate ${rot}, then: `:'')+(moves.length?`${moves.join(' ')} (${moves.length} moves)`:'the cross is already solved')};
-};
-
-/* Share card */
-function share(s){
- const cv=document.createElement('canvas'),g=cv.getContext('2d'),pz=pzOf(cfg.ses),best=Math.min(...solves.map(val));
- cv.width=1080;cv.height=1350;g.fillStyle='#000';g.fillRect(0,0,1080,1350);g.textAlign='center';
- const text=(t,y,size,color='#f5f7fa',weight=600)=>{g.fillStyle=color;g.font=`${weight} ${size}px sans-serif`;g.fillText(t,540,y,1000)};
- text('LAST LAYER',100,40,'#9aa3b2');
- text(PUZ[pz][0]+(isFinite(best)&&val(s)==best?' personal best':' solve'),210,56,'#ffd500');
- text(show(s),410,200,'#fff',800);
- g.font='600 40px sans-serif';
- let lines=[];for(const part of s.s.split('\n').filter(Boolean)){let l='';for(const w of part.trim().split(/\s+/)){if(l&&g.measureText(l+'  '+w).width>940){lines.push(l);l=w}else l=l?l+'  '+w:w}lines.push(l)}
- const size=Math.min(40,Math.floor(360/Math.max(1,lines.length)/1.35));
- lines.forEach((l,i)=>text(l,500+i*size*1.35,size));
- if(['333','oh','bld3','fmc'].includes(pz)){
-  const at=([x,y,z],[a,b,c])=>b==1?[1,0,x,z]:b==-1?[1,2,x,-z]:c==1?[1,1,x,-y]:c==-1?[3,1,-x,-y]:a==1?[2,1,-z,-y]:[0,1,z,-y];
-  for(const k of cube(s.s.split(/\s+/).filter(x=>/^[RLUDFB](2|')?$/.test(x)))){const [ox,oy,a,b]=at(k.p,k.n);g.fillStyle=CUBES[cfg.cubes||''][['#e8e8e3','#e8bd00','#00954a','#1557c0','#c01c38','#e8630a'].indexOf(k.c)+1]||k.c;g.fillRect(177+ox*186+(a+1)*56,720+oy*170+(b+1)*56,52,52)}
- }
- text(new Date(s.d).toLocaleDateString(),1315,36,'#9aa3b2');
- const url=cv.toDataURL('image/png'),bytes=Uint8Array.from(atob(url.split(',')[1]),ch=>ch.charCodeAt(0));
- const file=new File([bytes],'last-layer-solve.png',{type:'image/png'});
- const down=()=>{const a=document.createElement('a');a.href=url;a.download=file.name;a.click()};
- if(navigator.canShare?.({files:[file]}))navigator.share({files:[file]}).catch(e=>{if(e.name!='AbortError')down()});else down();
-}
-$('shareB').onclick=()=>{
- const best=Math.min(...solves.map(val));
- if(!isFinite(best)){$('sub').textContent='No finished solve to share yet';return}
- share(solves.find(x=>val(x)==best));
-};
-
 /* Backup reminder every 100 new solves */
 function counted(){cfg.unsaved=(cfg.unsaved||0)+1;save('cfg',cfg);nag()}
-function nag(){$('nag').hidden=!(cfg.unsaved>=100)}
-$('nag').onclick=()=>$('exp').click();
+function nag(){}
+
 $('exp').addEventListener('click',()=>{cfg.unsaved=0;save('cfg',cfg);nag()});
 nag();
 
@@ -1137,7 +1060,7 @@ const drawStyle=()=>{
 const drawCubes=()=>choose($('cubePick'),Object.entries(CUBES).map(([k,[n,...c]])=>[k,n,`<div style="display:grid;grid-template-columns:repeat(3,16px);gap:3px">${(c.length?c:['#e8e8e3','#e8bd00','#00954a','#1557c0','#c01c38','#e8630a']).map(x=>`<b style="height:16px;border-radius:4px;background:${x}"></b>`).join('')}</div>`]),cfg.cubes||'',v=>cfg.cubes=v,'tiles');
 
 put('clock',head('Timer effect'),box2('fxPick'),head('Timer size'),$('size'),rowOf('[data-x=font]'),head('Scramble text size'),$('ss'));
-for(const [id,text] of [['acts','+2, DNF, Delete, Copy'],['tools','Prev, Add time, Daily, Cross, Share']])put('screen',el('label','row',`<input type="checkbox" data-show="${id}"> ${text}`));
+for(const [id,text] of [['acts','+2, DNF, Delete']])put('screen',el('label','row',`<input type="checkbox" data-show="${id}"> ${text}`));
 put('screen',...['net','recent','stats','trend'].map(k=>rowOf(`[data-show=${k}]`)),rowOf('[data-x=one]'),rowOf('[data-x=dec]'));
 put('timer',...['tap','hideT','buzz'].map(k=>rowOf(`[data-c=${k}]`)),rowOf('#insp'),rowOf('#split'),rowOf('[data-x=hideD]'),rowOf('[data-x=back]'),rowOf('[data-x=awake]'),rowOf('[data-x=input]'),rowOf('#holdLbl'),$('hold'));
 put('fx',el('label','row','<input type="checkbox" id="snowOn"> Snowfall'),el('label','row','<input type="checkbox" id="confetti"> Confetti on a new best'));
@@ -1178,6 +1101,162 @@ dress();snowing();
 skin();setState('idle');look();newScramble();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
+<style>
+#live,#media{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;object-fit:cover}
+:root.live{color-scheme:dark;--bg:#06070d;--tx:#f5f7fa;--mu:#c3cad6;--sf:#ffffff12;--sf2:#ffffff22;--bd:#ffffff33}
+:root.live[data-skin=light],:root.live:not([data-skin]){--ac:#ffd500}
+:root.live body{background:var(--bg)}
+#sheet.see::backdrop{background:transparent}#sheet.see{max-height:64vh}
+:root[data-noframe] #box{background:none;box-shadow:none;border-color:transparent}
+#prog progress{width:70%;height:6px;accent-color:var(--ac)}.solving #prog{visibility:hidden}
+:root[data-skin=slate]{--bg:#1c2330}:root[data-skin=ocean]{--bg:#04222e}:root[data-skin=term]{--bg:#020d05;--tx:#7dffa0;--mu:#4bb86a}:root[data-skin=gold]{--bg:#1a1405}:root[data-skin=synth]{--bg:#1d0b38}:root[data-skin=lava]{--bg:#240703}
+:root:is([data-skin=slate],[data-skin=ocean],[data-skin=term],[data-skin=gold],[data-skin=synth],[data-skin=lava]){color-scheme:dark;--sf:#ffffff10;--sf2:#ffffff1e;--bd:#ffffff2e}
+</style>
+<script>
+{
+const R=n=>{const x=Math.sin(n*127.1)*43758.5;return x-Math.floor(x)}, T=6.2832;
+let g,w,h,S,H;
+const col=(l=60,a=1,d=0)=>`hsl(${H+d} 90% ${l}% / ${a})`;
+const P=(x,y,z)=>[w/2+x*S/z,h/2+y*S/z,S/z];
+const dot=(p,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(p[0],p[1],Math.max(.4,r),0,T);g.fill()};
+const line=(pts,c,lw=1)=>{g.strokeStyle=c;g.lineWidth=lw;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
+const rot=([x,y,z],a,b)=>{[x,z]=[x*Math.cos(a)-z*Math.sin(a),x*Math.sin(a)+z*Math.cos(a)];[y,z]=[y*Math.cos(b)-z*Math.sin(b),y*Math.sin(b)+z*Math.cos(b)];return[x,y,z]};
+const times=(n,f)=>{for(let i=0;i<n;i++)f(i)};
+const at=([x,y,z],d=3)=>P(x,y,z+d);
+const SCENES={
+'Cube drift':t=>times(14,i=>{const z=2+((R(i)*6-t*.25)%6+6)%6,o=[(R(i+9)-.5)*4,(R(i+31)-.5)*7,z],v=[];times(8,k=>{const q=rot([k&1?.25:-.25,k&2?.25:-.25,k&4?.25:-.25],t*.5+i,t*.3+i*2);v.push(P(q[0]+o[0],q[1]+o[1],q[2]+o[2]))});
+ [[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]].forEach((f,j)=>{const p=f.map(k=>v[k]);line([...p,p[0]],col(65,.8,j*50),1.5);g.fillStyle=col(55,.12,j*50);g.fill()})}),
+'Warp speed':t=>times(170,i=>{const z=((R(i)*3-t*.8)%3+3)%3+.1,x=(R(i+1)-.5)*3,y=(R(i+2)-.5)*5;line([P(x,y,z),P(x,y,z+.18)],col(80,1-z/3.2,R(i)*60),2.5/(z+.5))}),
+'Spiral galaxy':t=>times(600,i=>{const r=R(i)*1.8,a=(i%3)*T/3+r*3+R(i+5)*.6+t*.15,p=at(rot([Math.cos(a)*r,(R(i+7)-.5)*.15,Math.sin(a)*r],0,-1));dot(p,p[2]*.004,col(85-r*25,.9,r*50))}),
+'Neon horizon':t=>{const sun=g.createLinearGradient(0,h*.25,0,h/2);sun.addColorStop(0,col(70,1,80));sun.addColorStop(1,col(50));g.fillStyle=sun;g.beginPath();g.arc(w/2,h/2,S*.3,Math.PI,T);g.fill();
+ times(16,i=>{const z=.3+((i-t*1.5)%16+16)%16*.3;line([P(-8,.6,z),P(8,.6,z)],col(60,1-z/6))});times(25,i=>line([P(i-12,.6,.3),P(i-12,.6,9)],col(60,.6)))},
+'Wormhole':t=>times(26,i=>{const z=.2+((i*.25-t*.6)%6.5+6.5)%6.5,a=t*.3+z,p=[];times(7,k=>p.push(P(Math.cos(a+k*T/6)+Math.sin(t+z)*.2,Math.sin(a+k*T/6),z)));line(p,col(65,1-z/6.8,z*30),3/(z+.6))}),
+'Sticker sea':t=>times(20,j=>times(17,i=>{const x=(i-8)*.35,z=6-j*.27,y=.9+Math.sin(x*1.5+t)*.2+Math.cos(z*2+t*1.3)*.2,p=P(x,y,z);g.fillStyle=col(60,.9,((i/3|0)+(j/3|0))%6*55);g.fillRect(p[0],p[1],p[2]*.13,p[2]*.07)})),
+'Holo globe':t=>times(520,i=>{const y=1-i/260,r=Math.sqrt(1-y*y),a=i*2.4,q=rot([Math.cos(a)*r,y,Math.sin(a)*r],t*.3,.4),p=at(q);dot(p,p[2]*.006,col(70,q[2]<0?.95:.25))}),
+'Ringed world':t=>{const c=g.createRadialGradient(w/2-S*.1,h*.45,2,w/2,h/2,S*.28);c.addColorStop(0,col(75,1,40));c.addColorStop(1,col(15));
+ const ring=front=>times(420,i=>{const r=.75+R(i)*.55,a=R(i+3)*T+t*.2/r,q=rot([Math.cos(a)*r,0,Math.sin(a)*r],0,-.35);if((q[2]<0)==front){const s=rot(q,0,0),p=at(s);dot(p,p[2]*.004,col(75,.8,r*40))}});
+ ring(false);dot([w/2,h/2],S*.17,c);ring(true)},
+'Double helix':t=>times(46,i=>{const y=(i-23)*.11,a=i*.32+t,p=at([Math.cos(a)*.6,y,Math.sin(a)*.6]),q=at([-Math.cos(a)*.6,y,-Math.sin(a)*.6]);line([p,q],col(60,.3));dot(p,p[2]*.018,col(65));dot(q,q[2]*.018,col(65,1,140))}),
+'Torus spin':t=>times(700,i=>{const a=(i%50)*T/50,b=(i/50|0)*T/14,r=1+Math.cos(a)*.35,p=at(rot([Math.cos(b+t*.2)*r,Math.sin(a)*.35,Math.sin(b+t*.2)*r],t*.2,t*.35));dot(p,p[2]*.005,col(68,.85,(i/50|0)*9))}),
+'Snow depth':t=>times(220,i=>{const z=.6+R(i)*3,p=P(((R(i+1)*4-2)+Math.sin(t+i)*.1),((R(i+2)*7+t*.4)%7)-3.5,z);dot(p,p[2]*.008,'#ffffffcc')}),
+'Rain pool':t=>times(34,i=>{const k=(t*.5+R(i))%1,x=(R(i+1)-.5)*5,z=1.2+R(i+2)*5,p=[];times(21,a=>p.push(P(x+Math.cos(a*T/20)*k*.6,1,z+Math.sin(a*T/20)*k*.6)));line(p,col(75,1-k),1.5);line([P(x,(k*3+R(i))%3-2,z),P(x,(k*3+R(i))%3-1.75,z)],col(80,.5))}),
+'Blossom fall':t=>times(70,i=>{const z=.8+R(i)*3,p=P((R(i+1)*4-2)+Math.sin(t*.7+i)*.4,((R(i+2)*7+t*.3)%7)-3.5,z);g.fillStyle=col(78,.85,R(i)*30);g.beginPath();g.ellipse(p[0],p[1],p[2]*.03,p[2]*.03*Math.abs(Math.sin(t*2+i))+1,i+t,0,T);g.fill()}),
+'Aurora veils':t=>times(9,j=>{const p=[];times(30,i=>{const x=(i-15)*.14;p.push(P(x,Math.sin(x*1.6+t*.6+j*.7)*.45+Math.sin(x*3-t+j)*.12+(j-4)*.22,1.6))});line(p,col(60,.12,j*14),S*.07);line(p,col(75,.7,j*14))}),
+'Tower city':t=>times(44,i=>{const n=43-i,z=.5+((n*.18-t*.35)%8+8)%8,x=(n%2?1:-1)*(.55+R(n)*1.4),a=P(x-.18,.9,z),b=P(x+.18,.9-.4-R(n+4)*1.3,z);g.fillStyle=col(10,.92);g.fillRect(a[0],b[1],b[0]-a[0],a[1]-b[1]);g.strokeStyle=col(65,1-z/9,n%3*50);g.strokeRect(a[0],b[1],b[0]-a[0],a[1]-b[1])}),
+'Thunderstorm':t=>{const k=Math.floor(t*1.2),f=1-(t*1.2-k);g.fillStyle=col(70,f*f*.2);g.fillRect(0,0,w,h);
+ times(7,i=>{const x=((R(i)+t*.01*(1+R(i+2)))%1.4-.2)*w,y=R(i+4)*h*.25,c=g.createRadialGradient(x,y,0,x,y,S*.45);c.addColorStop(0,col(45,.4));c.addColorStop(1,col(30,0));g.fillStyle=c;g.fillRect(0,0,w,h)});
+ let x=w*(.15+R(k)*.7),y=0;const p=[[x,y]];times(16,i=>{x+=(R(k*17+i)-.5)*w*.14;y+=h/17;p.push([x,y])});line(p,col(70,.15+f*.3),9);line(p,col(92,.3+f*.7),2);
+ times(120,i=>{const x=R(i+7)*w,y=(R(i+3)+t*1.4)%1*h;line([[x,y],[x-4,y+h*.025]],col(80,.35))})},
+'Ember rise':t=>times(160,i=>{const z=.7+R(i)*2.5,k=(R(i+2)+t*(.05+R(i+3)*.08))%1,p=P((R(i+1)*3-1.5)+Math.sin(t+i)*.15,3-k*6,z);dot(p,p[2]*.009,col(60,1-k,R(i)*35))})};
+const paint=(cv,name,t)=>{g=cv.getContext('2d');w=cv.width;h=cv.height;S=Math.min(w,h*.65);H=cfg.liveHue??200;
+ const b=g.createLinearGradient(0,0,0,h);b.addColorStop(0,col(4));b.addColorStop(1,col(11,1,30));g.fillStyle=b;g.fillRect(0,0,w,h);SCENES[name](t)};
+
+const cv=document.createElement('canvas');cv.id='live';document.body.append(cv);
+let media,T0=0,last=0;
+const size=()=>{const d=Math.min(devicePixelRatio,1.5);cv.width=innerWidth*d;cv.height=innerHeight*d;last=0};addEventListener('resize',size);size();
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+(function tick(now=0){requestAnimationFrame(tick);
+ const rest=document.hidden||(state=='running'&&cfg.livePause!==false);
+ if(media?.play){rest?media.pause():media.paused&&media.play().catch(()=>{})}
+ if(!SCENES[cfg.live]||now-last<33||(rest&&last)||(still.matches&&last))return;
+ T0+=Math.min(now-last,50)/1000*(cfg.liveSpeed||1);last=now;paint(cv,cfg.live,T0+3);
+})();
+const flag=()=>{const on=!!SCENES[cfg.live];cv.hidden=!on;document.documentElement.classList.toggle('live',on||!!media);last=0;
+ cfg.noFrame?document.documentElement.dataset.noframe=1:delete document.documentElement.dataset.noframe};
+
+/* GIF and video backgrounds, kept in IndexedDB */
+const db=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('ll-bg',1);o.onupgradeneeded=()=>o.result.createObjectStore('f');o.onerror=no;o.onsuccess=()=>{const x=o.result.transaction('f',mode),q=fn(x.objectStore('f'));x.oncomplete=()=>ok(q.result);x.onerror=x.onabort=no}});
+function fitMedia(){if(media){media.style.filter=`brightness(${cfg.dim??.6})`;media.style.transform=`scale(${cfg.zoom||1})`}}
+function showMedia(f){if(media){URL.revokeObjectURL(media.src);media.remove();media=null}
+ if(f){const v=f.type.startsWith('video');media=document.createElement(v?'video':'img');media.id='media';if(v)Object.assign(media,{muted:true,loop:true,autoplay:true,playsInline:true});media.src=URL.createObjectURL(f);document.body.append(media);fitMedia()}flag()}
+const dropMedia=()=>{showMedia();db('readwrite',s=>s.delete('m')).catch(()=>{})};
+
+const btn=(html,on,fn,cls='')=>{const b=el('button',cls,html);b.ariaPressed=on;b.onclick=fn;return b};
+const range=(label,k,min,max,def,fn)=>{const r=el('input');Object.assign(r,{type:'range',min,max,step:(max-min)/100});r.value=cfg[k]??def;r.ariaLabel=label;r.oninput=()=>{cfg[k]=+r.value;save('cfg',cfg);fn?.()};return[el('p','',label),r]};
+const panel=el('div');panel.hidden=true;panels.live=panel;sheet.append(panel);
+const tiles=el('div','tiles'),HUES=[0,25,45,100,150,180,200,225,260,290,325];
+const thumbs=()=>{const c=document.createElement('canvas');c.width=120;c.height=100;
+ tiles.replaceChildren(btn('<div class="pv">Off</div><span>None</span>',!cfg.live,()=>pick(''),'tile'),...Object.keys(SCENES).map(n=>{paint(c,n,4);return btn(`<img class="pv" alt="" src="${c.toDataURL()}" style="object-fit:cover"><span>${n}</span>`,cfg.live==n,()=>pick(n),'tile')}))};
+const pick=n=>{cfg.live=n;save('cfg',cfg);if(n){dropMedia();save('bg','');apply()}flag();thumbs()};
+const hues=el('div','row');const drawHues=()=>hues.replaceChildren(...HUES.map(v=>{const b=btn('',(cfg.liveHue??200)==v,()=>{cfg.liveHue=v;save('cfg',cfg);last=0;drawHues();thumbs()},'sw');b.style.background=`hsl(${v} 85% 55%)`;b.ariaLabel='Color '+v;return b}));
+const check=(label,on,fn)=>{const l=el('label','row',`<input type="checkbox"> ${label}`);l.firstChild.checked=on;l.firstChild.onchange=e=>{fn(e.target.checked);save('cfg',cfg);flag()};return l};
+panel.append(el('p','','Color'),hues,...range('Speed','liveSpeed',.3,2.5,1),check('Pause while solving',cfg.livePause!==false,v=>cfg.livePause=v),el('p','','Scenes'),tiles);
+const b=el('button','cat card','<i>🌌</i><span>3D live backgrounds<small>17 moving scenes, any color</small></span>›');b.dataset.cat='live';page.insertBefore(b,page.children[1]);
+b.onclick=()=>{for(const k in panels)panels[k].hidden=k!='live';$('shName').textContent='3D live';drawHues();thumbs();sheet.classList.add('see');sheet.showModal();sheet.scrollTop=0};
+sheet.addEventListener('close',()=>sheet.classList.remove('see'));
+
+const file=el('input');file.type='file';file.accept='image/gif,video/mp4,video/webm';file.hidden=true;
+file.onchange=async()=>{const f=file.files[0];file.value='';if(!f)return;if(f.size>100e6){alert('Choose a file under 100 MB');return}
+ cfg.live='';save('cfg',cfg);save('bg','');apply();showMedia(f);try{await db('readwrite',s=>s.put(f,'m'))}catch{alert('It plays now, but was too big to save')}};
+panels.back.append(el('p','','GIF or video'),el('p','row'),file,...range('Video dimming','dim',.2,1,.6,fitMedia),...range('Video zoom','zoom',1,2.5,1,fitMedia));
+panels.back.querySelector('p.row:not([id])');
+const mr=[...panels.back.querySelectorAll('p.row')].find(p=>!p.children.length);mr.append(btn('Choose file',false,()=>file.click()),btn('Remove',false,dropMedia));
+$('bgf').addEventListener('change',()=>{cfg.live='';save('cfg',cfg);dropMedia()});
+$('bgTiles').addEventListener('click',()=>{cfg.live='';save('cfg',cfg);dropMedia()});
+
+const THEMES={slate:['Slate','#1c2330'],ocean:['Ocean','#04222e'],term:['Terminal','#020d05'],gold:['Champion gold','#1a1405'],synth:['Synth','#1d0b38'],lava:['Lava','#240703']};
+const ACC={slate:'#7dd3fc',ocean:'#2dd4bf',term:'#39ff6a',gold:'#f5c542',synth:'#ff5cf0',lava:'#ff6b2c'};
+const more=el('div','seg');
+for(const [k,[n,c]] of Object.entries(THEMES)){SKINS[k]=c;const t=btn(n,false,()=>{cfg.skin=k;cfg.acc=ACC[k];commitLook()});t.style.background=c;t.style.color=ACC[k];more.append(t)}
+$('themes').after(more);
+panels.clock.append(check('Frame around the timer',!cfg.noFrame,v=>cfg.noFrame=!v));
+
+const prog=el('div','mu');prog.id='prog';$('gl').after(prog);
+function extras(){const v=solves.map(val),d=v.at(-1)-v.at(-2),n=solves.filter(x=>new Date(x.d).toDateString()==new Date().toDateString()).length,G=cfg.dayGoal||0;
+ prog.innerHTML=(cfg.delta!==false&&Number.isFinite(d)?`<div style="color:${d>0?'#ff6b6b':'#4ade80'}">${d>0?'+':'−'}${fmt(Math.abs(d))} vs previous</div>`:'')+(G?`<progress max="${G}" value="${n}"></progress> ${n}/${G}`:'')}
+const base=render;render=()=>{base();extras()};
+const goal=el('input');goal.type='number';goal.min=0;goal.value=cfg.dayGoal||'';goal.placeholder='Solves per day';goal.ariaLabel='Daily solve goal';goal.onchange=()=>{cfg.dayGoal=Math.max(0,+goal.value|0);save('cfg',cfg);extras()};
+panels.screen.append(el('p','','Daily solve goal'),goal,check('Change vs previous solve',cfg.delta!==false,v=>{cfg.delta=v;extras()}));
+
+flag();extras();db('readonly',s=>s.get('m')).then(f=>f&&!cfg.live&&showMedia(f)).catch(()=>{});
+}
+</script>
+<style>
+#ring{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;flex:none;background:radial-gradient(closest-side,var(--bg) 76%,transparent 78% 100%),conic-gradient(var(--ac) calc(var(--p)*1%),var(--sf2) 0);font-size:.75rem;font-weight:700}
+#rot{margin-top:12px}
+@media(orientation:landscape) and (max-height:600px){
+:root:not([data-lay=split]) main{max-width:none}
+:root:not([data-lay=split]) #v-timer.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"trend scr recent" "stats zone recent" "stats zone net" "stats acts net";gap:4px 10px;overflow:hidden}
+:root:not([data-lay=split]) #low{display:contents}
+:root:not([data-lay=split]) #scr{grid-area:scr!important;max-height:20vh}
+:root:not([data-lay=split]) #zone{grid-area:zone!important;height:100%!important;min-height:0;align-self:stretch}
+:root:not([data-lay=split]) #trend{grid-area:trend;height:100%;min-height:24px}
+:root:not([data-lay=split]) #stats{grid-area:stats;grid-template-columns:1fr 1fr;align-content:center;gap:4px}
+:root:not([data-lay=split]) #tools{grid-area:tools;flex-wrap:wrap}
+:root:not([data-lay=split]) #tools button{padding:3px 6px;font-size:.7rem}
+:root:not([data-lay=split]) #acts{grid-area:acts}
+:root:not([data-lay=split]) #recent{grid-area:recent;flex-direction:column;align-items:center;gap:2px;min-height:0;overflow:hidden}
+:root:not([data-lay=split]) #net{grid-area:net;order:0;margin:0 auto;padding:6px;width:100%;max-width:170px;align-self:end}
+:root:not([data-lay=split]) #nag{grid-area:tools}
+:root[data-lay=mirror] #v-timer.on{grid-template-areas:"recent scr trend" "recent zone stats" "net zone stats" "net acts stats"}
+:root[data-lay=focus] #v-timer.on{grid-template-areas:"scr scr scr" "zone zone zone" "zone zone zone" ". acts ."}
+:root[data-lay=focus] :is(#trend,#stats,#tools,#recent,#net,#nag){display:none}
+:root[data-lay] .solving #v-timer #zone{grid-area:1/1/-1/-1!important}
+}
+</style>
+<script>
+{
+const lay=()=>{cfg.lay?document.documentElement.dataset.lay=cfg.lay:delete document.documentElement.dataset.lay;fit()};
+const ring=()=>{const G=cfg.dayGoal;$('ring')?.remove();if(!G)return;const p=Math.min(100,Math.round(solves.filter(x=>new Date(x.d).toDateString()==new Date().toDateString()).length/G*100));
+ $('recent').insertAdjacentHTML('afterbegin',`<div id="ring" style="--p:${p}">${p}%</div>`)};
+const base=render;render=()=>{base();ring()};
+
+const seg=(title,key,def,items,after)=>{const h=el('div','seg');const draw=()=>h.replaceChildren(...items.map(([v,n])=>{const b=el('button','',n);b.ariaPressed=(cfg[key]??def)===v;b.onclick=()=>{cfg[key]=v;save('cfg',cfg);after?.();draw()};return b}));draw();return[el('p','',title),h]};
+panels.screen.prepend(...seg('Landscape layout','lay','',[['','Dashboard'],['mirror','Mirrored'],['split','Two column'],['focus','Focus']],lay));
+panels.fx.append(...seg('Animation speed','anim',1,[[100,'Off'],[.5,'Slow'],[1,'Normal'],[2,'Fast']]),...seg('Launch animation','splash',true,[[true,'On'],[false,'Off']]));
+const animate=Element.prototype.animate;Element.prototype.animate=function(k,o){const a=animate.call(this,k,o);a.playbackRate=cfg.anim??1;return a};
+if(cfg.splash===false)$('splash')?.remove();
+
+const rb=el('button','','⟳');rb.id='rot';rb.textContent='⟳ Rotate screen';rb.setAttribute('aria-label','Rotate screen');panels.screen.append(rb);
+rb.onclick=async()=>{const to=innerWidth>innerHeight?'portrait':'landscape';
+ try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();await screen.orientation.lock(to)}
+ catch{alert('Turn on auto-rotate, then turn your phone sideways.')}};
+addEventListener('resize',()=>setTimeout(()=>{fit();render()},150));
+lay();ring();
+}
+</script>
+<style>#prev{margin-left:0}#v-train .row.center{margin:16px 0 6px;gap:12px}</style>
+<style>#list .item{align-items:center;padding:8px 8px 8px 12px;margin-top:8px;border:1px solid var(--bd);border-radius:14px;cursor:pointer}.qa{display:flex;gap:6px;flex:none}.qa button{padding:8px 10px;font-size:.85rem}#q{flex-basis:100%}</style>
 <script>document.getElementById("splash").onclick=e=>e.currentTarget.remove()</script>
 </body>
 </html>
