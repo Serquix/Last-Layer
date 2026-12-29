@@ -645,8 +645,16 @@ function iso(a,mode){
 }
 const baseList=k=>k=='F2L'?(F2L??=f2l()):k=='OLL'?OLL:k=='PLL'?PLL:ALGS[k];
 let mine=load('custom',{});
-const setList=k=>baseList(k).map(([n,a])=>[n,mine[k+n]||a,a]);
-const moveList=t=>{const m=t.replace(/[’‘]/g,"'").replace(/[()\[\]]/g,' ').trim().split(/\s+/).filter(Boolean);
+/* A custom algorithm is shown exactly as typed. Only its moves drive the cube, and if words leave them incomplete the default is used. */
+function movesOf(k,text,orig){
+ if(!text)return orig;
+ const t=text.replace(/[’‘]/g,"'").replace(/\(([^()]*)\)\s*[x×]?([2-9])(?![\w'])/g,(_,g,n)=>` ${g} `.repeat(+n)).replace(/[()\[\],]/g,' ').trim().split(/\s+/).filter(Boolean);
+ const found=t.map(x=>moveList(x)?.[0]),m=found.filter(Boolean);
+ if(!m.length||(m.length<t.length&&!(['F2L','OLL','PLL'].includes(k)&&solvesCase(k,orig,m))))return orig;
+ return m.join(' ');
+}
+const setList=k=>baseList(k).map(([n,text])=>{const a=moveList(text).join(' ');return [n,movesOf(k,mine[k+n],a),a,mine[k+n]||text]});
+const moveList=t=>{const m=t.replace(/([RLUDFB])3/g,"$1'").replace(/[’‘]/g,"'").replace(/[()\[\]]/g,' ').trim().split(/\s+/).filter(Boolean);
  return m.length&&m.every(x=>/^([RLUDFB]w?|[rludfbMESxyz])(2'?|')?$/.test(x))?m.map(x=>x[1]=='w'?x[0].toLowerCase()+x.slice(2):x):null};
 function solvesCase(k,orig,m){
  if(!['F2L','OLL','PLL'].includes(k))return true;
@@ -660,20 +668,21 @@ function solvesCase(k,orig,m){
 }
 function edit(k,name,orig){
  const d=$('ask'),id=k+name;let force='';
- d.innerHTML=`<h3>${name}</h3><p class="mu" id="why">Type your algorithm with spaces between moves.</p><div class="row"><input id="own" autocapitalize="off" autocorrect="off" spellcheck="false"></div><p class="row"><button id="no">Cancel</button><button id="def">Default</button><button id="save">Save</button></p>`;
- $('own').value=mine[id]||orig;
+ d.innerHTML=`<h3>${name}</h3><p class="mu" id="why">Type your algorithm. Parentheses and words are fine. Put spaces between moves.</p><div class="row"><input id="own" autocapitalize="off" autocorrect="off" spellcheck="false"></div><p class="row"><button id="no">Cancel</button><button id="def">Default</button><button id="save">Save</button></p>`;
+ $('own').value=mine[id]||baseList(k).find(x=>x[0]==name)[1];
  const done=v=>{v?mine[id]=v:delete mine[id];save('custom',mine);d.close();$('dlg').close();algs()};
  $('no').onclick=()=>d.close();$('def').onclick=()=>done('');
- $('save').onclick=()=>{const t=$('own').value.trim(),m=moveList(t);
-  if(!m){$('why').textContent='That has something that isn’t a move. Try R U R’.';return}
-  if(force!=t&&!solvesCase(k,orig,m)){force=t;$('why').textContent='This doesn’t seem to solve this case. Tap Save again to keep it anyway.';return}
-  done(clean(t.replace(/[’‘]/g,"'")))};
+ $('save').onclick=()=>{const t=clean($('own').value.replace(/[’‘]/g,"'")).trim();
+  if(!t){done('');return}
+  const m=moveList(t);
+  if(m&&force!=t&&!solvesCase(k,orig,m)){force=t;$('why').textContent='This doesn’t seem to solve this case. Tap Save again to keep it anyway.';return}
+  done(t)};
  d.showModal();
 }
 const algs=()=>{
  const k=$('set').value, c=setList(k).map((x,i)=>[x,i]), id=n=>k+n;
  if($('weak').checked)c.sort((a,b)=>(mean5(b[0][0])??-1)-(mean5(a[0][0])??-1));
- $('algs').innerHTML=c.map(([[n,a,o],i])=>`<button class="item${picked.has(i)?' picked':''}" data-c="${i}">${(k=='F2L'?iso:pic)(o)}<span><span class="nm">${n}</span><br><b>${a}</b><br><span class="mu">${drills[n]?fmt(mean5(n)):'Not drilled'}</span>${marks[id(n)]&&marks[id(n)]!='New'?`<br><span class="mk" data-m="${id(n)}">${marks[id(n)]}</span>`:''}</span></button>`).join('');
+ $('algs').innerHTML=c.map(([[n,,o,a],i])=>`<button class="item${picked.has(i)?' picked':''}" data-c="${i}">${(k=='F2L'?iso:pic)(o)}<span><span class="nm">${n}</span><br><b>${a}</b><br><span class="mu">${drills[n]?fmt(mean5(n)):'Not drilled'}</span>${marks[id(n)]&&marks[id(n)]!='New'?`<br><span class="mk" data-m="${id(n)}">${marks[id(n)]}</span>`:''}</span></button>`).join('');
 };
 $('set').onchange=algs;
 let marks=load('marks',{}),picked=new Set,choosing=false;
@@ -746,7 +755,12 @@ function graphs(){
 
 /* Last layer cases */
 const OLL=`R U2 R2 F R F' U2 R' F R F';F R U R' U' F' f R U R' U' f';f R U R' U' f' U' F R U R' U' F';f R U R' U' f' U F R U R' U' F';r' U2 R U R' U r;r U2 R' U' R U' r';r U R' U R U2 r';r' U' R U' R' U2 r;R U R' U' R' F R2 U R' U' F';R U R' U R' F R F' R U2 R';r U R' U R' F R F' R U2 r';M' R' U' R U' R' U2 R U' M;F U R U' R2 F' R U R U' R';R' F R U R' F' R F U' F';r' U' r R' U' R U r' U r;r U r' R U R' U' r U' r';R U R' U R' F R F' U2 R' F R F';r U R' U R U2 r2 U' R U' R' U2 r;M U R U R' U' M' R' F R F';r U R' U' M2 U R U' R' U' M';R U2 R' U' R U R' U' R U' R';R U2 R2 U' R2 U' R2 U2 R;R2 D' R U2 R' D R U2 R;r U R' U' r' F R F';F' r U R' U' r' F R;R U2 R' U' R U' R';R U R' U R U2 R';r U R' U' M U R U' R';R U R' U' R U' R' F' U' F R U R';F R' F R2 U' R' U' R U R' F2;R' U' F U R U' R' F' R;L U F' U' L' U L F L';R U R' U' R' F R F';R U R2 U' R' F R U R U' F';R U2 R2 F R F' R U2 R';L' U' L U' L' U L U L F' L' F;F R' F' R U R U' R';R U R' U R U' R' U' R' F R F';L F' L' U' L U F U' L';R' F R U R' U' F' U R;R U R' U R U2 R' F R U R' U' F';R' U' R U' R' U2 R F R U R' U' F';F' U' L' U L F;F U R U' R' F';F R U R' U' F';R' U' R' F R F' U R;F' L' U' L U L' U' L U F;F R U R' U' R U R' U' F';r U' r2 U r2 U r2 U' r;r' U r2 U' r2 U' r2 U r';f R U R' U' R U R' U' f';R' U' R U' R' U F' U F R;r' U' R U' R' U R U' R' U2 r;r U R' U R U' R' U R U2 r';R U2 R2 U' R U' R' U2 F R F';r' U' r U' R' U R U' R' U R r' U r;R U R' U' M' U R U' r'`.split(';').map((a,i)=>['OLL '+(i+1),a]);
-const PLL=`Aa:x R' U R' D2 R U' R' D2 R2 x';Ab:x R2 D2 R U R' D2 R U' R x';E:x' R U' R' D R U R' D' R U R' D R U' R' D' x;F:R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R;Ga:R2 U R' U R' U' R U' R2 U' D R' U R D';Gb:R' U' R U D' R2 U R' U R U' R U' R2 D;Gc:R2 U' R U' R U R' U R2 U D' R U' R' D;Gd:R U R' U' D R2 U' R U' R' U R' U R2 D';H:M2 U M2 U2 M2 U M2;Ja:x R2 F R F' R U2 r' U r U2 x';Jb:R U R' F' R U R' U' R' F R2 U' R';Na:R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R';Nb:R' U R U' R' F' U' F R U R' F R' F' R U' R;Ra:R U' R' U' R U R D R' U' R D' R' U2 R';Rb:R' U2 R U2 R' F R U R' U' R' F' R2;T:R U R' U' R' F R2 U' R' U' R U R' F';Ua:R U' R U R U R U' R' U' R2;Ub:R2 U R U R' U' R' U' R' U R';V:R' U R' U' y R' F' R2 U' R' U R' F R F;Y:F R U' R' U' R U R' F' R U R' U' R' F R F';Z:M' U M2 U M2 U M' U2 M2`.split(';').map(x=>{const [n,a]=x.split(':');return[n+' perm',a]});
+const PLL=`Aa:x (R' U R') D2 (R U' R') D2 R2 x';Ab:x R2 D2 (R U R') D2 (R U' R) x';E:x' (R U' R') D (R U R') D' (R U R') D (R U' R') D' x;F:R' U' F' (R U R' U') R' F (R2 U' R') U' (R U R') U R;Ga:R2 (U R' U R') U' R U' R2 (D U') R' U R D';Gb:D R' U' R (U D') R2 U R' U (R U' R U') R2;Gc:D R2 (U' R U' R) U R' U R2 (D' U) R U' R';Gd:R U R' (U' D) R2 U' R U' (R' U R' U) R2 D';H:M2 U' (M2 U2 M2) U' M2;Ja:x R2 (F R F' R) U2 (r' U r) U2 x';Jb:R U R' F' (R U R' U') R' F (R2 U' R');Na:(R U R' U) R U R' F' (R U R' U') R' F (R2 U' R') U2 R U' R';Nb:(R' U R U') R' (F' U' F) R U (R' U' R U') f R f';Ra:(R U' R' U') R U R D (R' U' R D') R' U2 R';Rb:(R' U2 R U2) R' F (R U R' U') R' F' R2;T:(R U R' U') R' F (R2 U' R') U' (R U R' F');Ua:(R U R' U) R' U' (R2 U' R') U R' U R;Ub:R' U R' U' (R3 U') R' U (R U R2);V:(R' U R' U') R D' R' D R' (U D' R2 U' R2 D R2);Y:F (R U' R' U') R U R' F' (R U R' U') R' F R F';Z:M' U' (M2 U') (M2 U') M' U2 M2`.split(';').map(x=>{const [n,a]=x.split(':');return[n+' perm',a]});
+/* One time: show the new PLL list over earlier edits (V perm edits stay). The old edits are kept in custom_old. */
+if(!cfg.pllList){
+ const old=PLL.map(x=>'PLL'+x[0]).filter(id=>mine[id]&&id!='PLLV perm');
+ if(!old.length||save('custom_old',{...mine})){old.forEach(id=>delete mine[id]);save('custom',mine);cfg.pllList=1;save('cfg',cfg)}
+}
 const inv=a=>a.split(' ').reverse().map(m=>m.includes('2')?m.replace("'",''):m.endsWith("'")?m.slice(0,-1):m+"'").join(' ');
 function pic(a){
  const Y=FLIP;
@@ -756,12 +770,12 @@ function pic(a){
 }
 let drills=load('drills',{});
 const mean5=n=>mean((drills[n]||[]));
-function drill([name,a,o=a],next){
+function drill([name,a,o=a,text=a],next){
  const d=$('dlg'); let start=0;d.onclick=null;
  const setup=inv(o)+['',' U'," U'",' U2'][Math.random()*4|0];
- d.innerHTML=`<h2>${name}</h2><svg id="caseAnim" viewBox="-2.8 -2.8 5.6 5.6" role="img" aria-label="Animation of the algorithm, tap to pause"></svg><p id="caseMoves" class="alg"></p><div id="rec"></div><p>Setup: ${setup}</p><p class="mu">Solve: ${a}</p><h2 id="dt">${drills[name]?fmt(mean5(name)):'0.00'}</h2><p class="row"><button id="go">Start</button><button id="mark">${marks[$('set').value+name]||'Mark'}</button><button id="watch">Watch in 3D</button><button id="edit">Edit algorithm</button>${next?'<button id="nx">Next case</button>':''}<button id="x">Close</button></p>`;
+ d.innerHTML=`<h2>${name}</h2><svg id="caseAnim" viewBox="-2.8 -2.8 5.6 5.6" role="img" aria-label="Animation of the algorithm, tap to pause"></svg><p id="caseMoves" class="alg"></p><div id="rec"></div><p>Setup: ${setup}</p><p class="mu">Solve: ${text}</p><h2 id="dt">${drills[name]?fmt(mean5(name)):'0.00'}</h2><p class="row"><button id="go">Start</button><button id="mark">${marks[$('set').value+name]||'Mark'}</button><button id="watch">Watch in 3D</button><button id="edit">Edit algorithm</button>${next?'<button id="nx">Next case</button>':''}<button id="x">Close</button></p>`;
  if(next)$('nx').onclick=next;
- lesson(a,$('set').value);
+ try{lesson(a,$('set').value)}catch{lesson(o,$('set').value)}
  live(a);
  $('mark').onclick=()=>{const k=$('set').value+name,v={Learning:'Known',Known:'New'}[marks[k]]||'Learning';v=='New'?delete marks[k]:marks[k]=v;save('marks',marks);$('mark').textContent=marks[k]||'Mark';algs()};
  $('edit').onclick=()=>edit($('set').value,name,o);
@@ -1415,7 +1429,6 @@ $('v-settings').append(fr);
 :root[data-skin=prismfade] body{background:linear-gradient(165deg,#e0218a,#4b47d6 50%,#e58a2b) fixed}
 :root[data-outline] #time{color:transparent;-webkit-text-stroke:2px var(--acc,#ffd500)}
 .days{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-#tpsm{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}#tpsm b{padding:4px 8px;border-radius:8px;background:var(--sf2)}#tpsm b.now{outline:3px solid var(--tx)}
 </style>
 <script>
 {
@@ -1432,24 +1445,7 @@ const PLAN=['Warm up: 10 easy solves','15 slow solves with no pauses','12 algori
 const plan=mk('div','<b>Today’s training plan</b>','card');
 PLAN.forEach((n,i)=>{const l=mk('label','<input type="checkbox"> '+n,'row'),c=l.firstChild;c.checked=cfg.planDay==today()&&!!cfg.plan?.[i];c.onchange=()=>{if(cfg.planDay!=today()){cfg.planDay=today();cfg.plan={}}cfg.plan[i]=c.checked;save('cfg',cfg)};plan.append(l)});
 
-/* TPS trainer: follow the highlighted move, each round gets faster */
-const tps=mk('div','<b>TPS trainer</b><p class="row"><input id="tpsa" value="R U R’ U R U2 R’"></p><div id="tpsm"></div><p class="row"><button id="tpsgo">Start</button><span class="mu" id="tpsv">Starts at 2.0 TPS</span></p>','card');
-train.append(daily,plan,tps);
-let timer=0,ac2;
-const stop=()=>{clearTimeout(timer);timer=0;$('tpsgo').textContent='Start'};
-$('tpsgo').onclick=()=>{
- if(timer)return stop();
- const moves=$('tpsa').value.trim().split(/\s+/).filter(Boolean);if(!moves.length)return;
- $('tpsm').replaceChildren(...moves.map(m=>{const b=document.createElement('b');b.textContent=m;return b}));
- ac2??=new AudioContext();ac2.resume();$('tpsgo').textContent='Stop';let i=0,v=2;
- const step=()=>{
-  if(!train.classList.contains('on'))return stop();
-  [...$('tpsm').children].forEach((b,k)=>b.className=k==i?'now':'');
-  const o=ac2.createOscillator(),a=ac2.createGain();o.frequency.value=i?660:990;a.gain.value=.12;o.connect(a).connect(ac2.destination);o.start();o.stop(ac2.currentTime+.04);
-  $('tpsv').textContent=v.toFixed(1)+' TPS';timer=setTimeout(step,1000/v);
-  if(++i==moves.length){i=0;v=Math.min(12,v+.5)}
- };step();
-};
+train.append(daily,plan);
 
 /* New-best effects and outline digits */
 const confetti=party;
@@ -1536,7 +1532,7 @@ $('dlg').addEventListener('close',()=>$('dlg').onclick=null);
 /* Themed dropdowns in place of the system list */
 const sel=document.createElement('dialog');sel.id='sel';document.body.append(sel);
 const vd=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
-function dress(s){
+function dressSelect(s){
  if(s.hidden||s.dataset.dressed)return;s.dataset.dressed=1;
  const b=document.createElement('button');b.type='button';b.className='dd';
  const sync=()=>b.textContent=(s.options[s.selectedIndex]?.text||'')+' ▾';
@@ -1548,7 +1544,7 @@ function dress(s){
   sel.onclick=ev=>{const t=ev.target.closest('[data-i]');if(t){s.value=s.options[t.dataset.i].value;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))}if(t||ev.target==sel)sel.close()};
   sel.showModal();};
 }
-const dressAll=()=>document.querySelectorAll('select').forEach(dress);
+const dressAll=()=>document.querySelectorAll('select').forEach(dressSelect);
 dressAll();new MutationObserver(dressAll).observe(document.body,{childList:true,subtree:true});
 
 /* TPS trainer */

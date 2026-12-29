@@ -1,5 +1,5 @@
 // Network first, so new uploads show up; the saved copy is used offline.
-const CACHE='last-layer-v29';
+const CACHE='last-layer-v34';
 const FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys()
