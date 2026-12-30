@@ -271,7 +271,7 @@ header{gap:12px}
 
 <section id="v-train">
  <div class="card"><b>Algorithm player</b><svg id="cube3" viewBox="-2.8 -2.8 5.6 5.6" role="img" aria-label="3D cube, drag to turn"></svg><p id="moves" class="mu">Type an algorithm, then tap Play.</p><div class="row"><input id="alg" value="R U R' U'" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Algorithm"></div><div class="row center"><button id="prev">◀</button><button id="play">Play</button><button id="next">▶</button><button id="rst">Reset</button></div><input type="checkbox" id="fromCase" hidden></div>
- <div class="card"><div class="row"><b>Algorithms</b><select id="set"><option>F2L</option><option>2-Look OLL</option><option>2-Look PLL</option><option>OLL</option><option>PLL</option></select><label><input type="checkbox" id="weak"> Weakest first</label></div><div class="row"><button id="choose">Choose cases</button><button id="train">Train random</button><button id="quiz">Recognition quiz</button></div><div id="algs"></div></div>
+ <div class="card"><div class="seg" id="meth"></div><p class="mu" id="methTip"></p><div class="row"><b>Algorithms</b><select id="set"><option>F2L</option><option>WV</option><option>SV</option><option>VLS</option><option>2-Look OLL</option><option>2-Look PLL</option><option>OLL</option><option>PLL</option></select><label><input type="checkbox" id="weak"> Weakest first</label></div><div class="row"><button id="choose">Choose cases</button><button id="train">Train random</button><button id="quiz">Recognition quiz</button></div><div id="algs"></div></div>
  <div class="card"><b>TPS trainer</b><p class="mu">One move per click. After 3 clean rounds it speeds up.</p><div class="row"><select id="tpsAlg" aria-label="Algorithm"></select></div><p id="tpsMoves"></p><p><b id="tpsNow"></b> <span class="mu" id="tpsInfo"></span></p><div class="row"><button id="tpsGo">Start</button><button id="tpsSlow">Too fast</button></div></div>
  <div class="card"><b>Metronome</b><div class="row"><input id="bpm" type="number" value="90" min="30" max="260"><button id="metro">Start</button><button id="tap">Tap tempo</button></div></div>
 </section>
@@ -302,6 +302,8 @@ let cfg=load('cfg',{skin:'',insp:false,hold:350,goal:0});
 cfg.sessions??=['Main']; cfg.pz??={}; cfg.ses??='Main';
 const key=n=>n=='Main'?'solves':'solves_'+n;
 let solves=load(key(cfg.ses),[]), warned=0;
+
+function alert(m){popup('<p>'+clean(m)+'</p>')}
 
 /* Scramble and cube net */
 const FACES={R:[0,1],L:[0,-1],U:[1,1],D:[1,-1],F:[2,1],B:[2,-1]};
@@ -637,26 +639,32 @@ function iso(a,mode){
  const st=cube(inv(a).split(' ')),g={};st.forEach(k=>(g[k.p]??=[]).push(k.c));
  let h='';
  for(const {p,n,c} of st){const f=n[1]==1?0:n[2]==1?1:n[0]==1?2:-1;if(f<0)continue;
-  const grey=mode=='oll'?c!='#e8e8e3':!mode&&g[p].includes('#e8e8e3')&&g[p].length>1;
+  const grey=mode=='cm'?g[p].length==2&&(p[1]==1||p[0]==0):mode=='ls'?g[p].includes('#e8e8e3')&&c!='#e8e8e3':mode=='oll'?c!='#e8e8e3':!mode&&g[p].includes('#e8e8e3')&&g[p].length>1;
   const P=(x,y,z)=>[40+(x-z)*11.5,40+(x+z)*6.6-y*13.3];
   const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{const q=p.map(t=>t),ax=f==0?[0,2]:f==1?[0,1]:[2,1];q[ax[0]]+=u/2;q[ax[1]]+=v/2;q[f==0?1:f==1?2:0]=1.5;return P(...q)});
   h+=`<polygon points="${pts.join(' ')}" fill="${grey?'#555':FLIP[c]||c}" stroke="#000" stroke-width="1"/>`}
  return `<svg viewBox="0 0 80 80" width="72" height="72">${h}</svg>`;
 }
-const baseList=k=>k=='F2L'?(F2L??=f2l()):k=='OLL'?OLL:k=='PLL'?PLL:ALGS[k];
+const LS={WV:"R U' R';U R U2 R';U' L' U R U' L R';F' U' L' U2 L U F;R U R' U' R U' R';R2 D R' U' R D' R2;R2 U' L' U R' U' L R';U R2 D R' U2 R D' R2;U R U L' U R' U' L;U R' U' R2 U' R2 U2 R;U' R' F2 R F2 U L' U L;R' D' R U R' D R2 U2 R';R U R D R' U2 R D' R2;U F2 L F2 L' U' L' U L;R U' R2 U L U' R U L';R U' R2 U2 R U R' U R;R' F2 D' L2 D' L2 D2 F2 R;U F' R U2 R' U2 R' F R;R U R2 U' R2 U' R2 U2 R;R U F' D2 F U2 F' D2 F R';R U' R' F U F' U F U2 F';R U' R2 F' L' F R F' L F;U R' U L U' R2 U L' U R';L' U2 R U' R' U' R U' L R';U R U2 R2 U2 R U R' U R;U' R2 F2 R2 U R U' R F2 R2;R U' R' L U2 L' U' L U' L'",SV:"R U R';R L' U R' U' L;U2 R L U' R' U L';R U' R' U' R U' R';U2 R' D' L F2 L' D R;U2 R' L D' F2 D L' R;R' U L U' R2 U L' R';U2 L U F2 L F2 L' U' L';R L' D L U L' D' L R';R U' R D R' U2 R D' R2;R U R2 U2 R U R' U R;U2 R L U' R2 U L' U' R;R U2 R D R' U' R D' R2;R U R2 U L U' R U L';R U' R2 U' R2 U' R2 U2 R;R U R' L U L' U L U2 L';R U R' F U F' U F U2 F';U2 L U L' U' L F2 L F2 L2;R U R2 F' L' F R F' L F;R U R2 F' L F R F' L' F;R' F' L' F R2 F' L F U R';U2 R' U' F U R2 U' R2 F' R;R U R' L U2 L' U' L U' L';U R2 L' U' L U' F2 R' F2 U2 R2;R U2 R' U R U L' U R' U' L;F L2 F' U' R U2 R' U' F L2 F';R U R' F2 R2 F L2 F' R2 F L2 F",VLS:"R U' R';U R U2 R';U' L' U R U' L R';F' U' L' U2 L U F;R U R' U' R U' R';R2 D R' U' R D' R2;R2 U' L' U R' U' L R';U R2 D R' U2 R D' R2;U R U L' U R' U' L;U R' U' R2 U' R2 U2 R;U' R' F2 R F2 U L' U L;R' D' R U R' D R2 U2 R';R U R D R' U2 R D' R2;U F2 L F2 L' U' L' U L;R U' R2 U L U' R U L';R U' R2 U2 R U R' U R;R' F2 D' L2 D' L2 D2 F2 R;U F' R U2 R' U2 R' F R;R U R2 U' R2 U' R2 U2 R;R U F' D2 F U2 F' D2 F R';R U' R' F U F' U F U2 F';R U' R2 F' L' F R F' L F;U R' U L U' R2 U L' U R';L' U2 R U' R' U' R U' L R';U R U2 R2 U2 R U R' U R;U' R2 F2 R2 U R U' R F2 R2;R U' R' L U2 L' U' L U' L';U' R' F R F';U' R' L F R F' L';F' U' F U R U2 R';F' U2 L' U2 L U F;R U' R' F' L' U' L U F;F' U2 F R' F R F2 U F;U2 F' U' F U2 R' F R F';R' U' R' F R2 F' R' U R;R' U' R' F R U R U' F';F' L' U' L U' L' U L F;F' R' U' R F R' U R2 U2 R';U L' U2 F2 L2 F L2 F U2 L;U' R' F R U2 F' U' F U' F';U' R' L F R2 F' L' F R' F';F' U L2 D' L U' L' D L2 F;F2 L F L' U F U F' U F;R' U' R' F R2 F' U' R' U2 R;R' F2 L F' D' F D L' F2 R;U F2 L' U' L2 F' L' F U F2;R' F' L F' L' F2 R F' U F;F' U L' U' L U' F U' F' U2 F;R U' R' L' U' L U L F' L' F;R U R' F2 L F L2 U' L U F;U2 F' U2 F R U2 R' U F' U2 F;R' F D' F D F L F' L' F2 R;R' F' U' F U R F2 L F L' F;R' F R F' L F' U F2 U' F' L';F' L' U' L F;F' U L' U2 L U F;F' U2 F U R U2 R';U F' U F U' R U2 R';R U R' F2 L F L' F;U F' U F U2 R U' R';R U R2 F R F' R U2 R';F' L' U' F R' F' L F R;F' R L' U' L U R' U' F;U R U2 R2 F' U' F U R;F' U F R' F R F2 U F;U' R' U' F R F' R' U R;R' F R F' U F R' F' R;R U R' U' F' L' U2 L U F;R2 U R' F D R' D' F' U2 R';R F' L F R' F' L2 U' L F;F2 U' F U' F' U2 F2 R U' R';F' U' L' U' L U' L' U L F;R2 U R2 F R F2 U F U R';U R' U' F D' F D F2 U R;U R' D' F U' F' U F' D R;R U R' F2 L F2 R' F' L' F R;F' U2 F U R' U' R2 U' R2 U2 R;U' R' F2 R F' U' F' U L' U2 L;U' F' L' U' L2 F' L2 U' L U F2;F R F D2 F U F' D2 F' R' F';R2 F2 U2 F R2 F' U2 F2 R' U' R';R U R' U2 R' F R F';R U' R' L U F U' F' L';R2 U R' F' U2 F R U' R2;R U' R' F' U' L' U L F;U' R' U' F U R2 U' R' F';F' L U F U' F' L2 U' L F;U R U2 R' F U R U' R' F';F' U L' U2 L2 F' L' F U F;F2 L' U' L U F L' U' L F;U2 F' U F R U' R2 F R F';U R U2 R2 F2 L F L' F R;L F' U F2 U' F2 L' U' L F L';F' L F' L' F U2 F U' R U2 R';U2 F U2 F2 U' F2 R U' R2 F' R;R2 F2 U2 F R' F' U2 F2 R' U' R';R U' R' U' R' F2 L F L' F R;R U' R2 U' F U R U' R' F' R;U2 R U R2 D' F' U' F D U R;F' L' U' L2 F U F' U' L' U F;U' R' F U' R2 U' R2 U2 R U' F';F' L' U' L U' F U F R' F' R;U R U' R2 F' U' F U R2 U2 R';U R U2 R' L F R' F R F2 L';R U R' U' F' U2 L' U2 L U F;R' U' R2 U' R2 U2 R U2 R' F R F';R U' R2 U' F R' F' R2 U' R' U2 R;R U' R2 F' U L' U' L U' F U R;F' U F R U' R';F' L' U2 L U F;R' F R F2 U F;F' U F U R U2 R';U2 F' U' F R U2 R';U' F' U2 F U R U R';U R' F R F' R U2 R';F' L' U2 L F U' F' U2 F;U F2 L F2 R' F' L' F R;U2 F2 U' L F' L' F U F2;U R U' R' F' L' U' L F;U R' F2 L F L' F2 R F';U' L' U2 F2 L F L' F U2 L;R U' R' U R' U' F' U F R;R' F R F2 U' F U F' U F;F L2 F' R' F L2 R F2 U F;R' F2 U' F' D' F D U F2 R;R' F L2 D' F D F' L2 F' R;R' F' R U2 F2 L F2 L' U' F;R' F R F' L F' U F U' L';U2 L2 F2 L' F U' F' L F2 L2;F' U F U R' U' R2 U' R2 U2 R;R' F' L F R F' L2 U2 L U F;R U R' F R' F' R U' R U' R';R2 F L2 F' R F L2 R F2 U F;U R' L F' L' F2 R F R' F2 R;U2 F2 D' F U' F' D F2 R U2 R';R U' R2 U' F' U F R;R' F' U' F U R2 U2 R';U' R' F R2 U R' U' F';R U' R' F U R U' R' F';R U' R2 F2 L F L' F R;U2 R' F' U' F U R2 U R';U R U' R' U' R' F R F';R' F2 L F' R F2 L' U F;R' F' U' F R2 U' R2 U2 R;U F2 L F L2 U' L U F;R' D' F' U' F D U R2 U2 R';R U' R2 F R F' U' F' U F;U' R U' R' F' U' F R U R';U R U2 R' F R U R' U' F';R U' R2 F R F' U2 F' U2 F;U R F' L' U' L U F U R';F2 L F2 R' F D' F D L' F2 R;R U' R' U L F2 R' F' R F' L';R' F' U L' U' L2 F2 R F2 L' F;R U' R2 F R2 F' U2 F' U2 F R';R' U' R F R' U R2 U' R2 F' R;R' F R F' R' L D' F D L' R;R' F' L F2 R F2 L2 U2 L U F;R U' R2 U' L' F' L U L' F L R;R U R' U2 R' U' F U R2 U' R' F';R U' R2 U' F2 D' F U F' D F2 R;R' F' R U L' U2 R U L R' U F;U F R' F' R2 U2 R';R U' R2 F' U' F U R;U F R' F' R U' R U' R';U R U' R2 F R F2 U F;U R' F2 L F' R F2 L' F;U2 F2 U' L' U L2 F L' F;U R' U' F' U F R2 U' R';U R' F R F L F L' F;R U R' U' F' L' U' L F;R2 F' U2 F U' R' U' F R2 F';U2 F' U' L F2 R' F L' F2 R;U2 F' U' L' U L F R U2 R';U R U' R' F' L' U2 L U F;R' F R2 U R' F2 U F2 U2 F';U' R' U2 L F R' F R2 F2 L';U2 F2 L2 F U' L' U F' L2 F2;U R U2 F' U2 F U2 F R2 F' R;U R U2 R' U R' U' F' U F R;R U' L F R' U R F' R' U' L';R' F R F2 L' U2 L F R U' R';R' F R F2 U F2 U R U' R' F';U R' U' F D' F2 U F' D F2 R;R U2 F' U' F2 D R2 D' F' U2 R';R U R' U' F' U L' U2 L U F;U R F D R2 D' F2 U F U R';R U' R' F R' F' U' F U R U' F';F2 U' L' U2 L F U' R' F R2 U' R';F' L' U2 L2 F' L' F U F;U F' L' U2 L F R U2 R';U R' F R F' U2 R' F R F';U' L F' U2 R' L F R F L2;F' L' U2 L2 U F U' F' L' F;F' U F U F R' F' R2 U2 R';U2 L U R' U' F U R F' U' L';U F2 U2 R' F R U2 F' R' F' R;U' R2 L U2 R F R' U2 R2 F' L';F' U2 F U' R' F R2 U R' U' F';U2 F' L2 U2 F' L F U2 L2 U' F;F' L' U2 L2 F' L' F2 U' F' U2 F;R U2 R2 D' L F' L' D R2 U R';R U R' F' L' U2 L F R U2 R';R U R2 F R F' U2 R' F R F';R U2 R2 D' L F L' D R2 U R';U2 F' U' F' L F L2 U' L U F;F' R U2 R2 F2 L F' R F' L' U' F;F' U' F' L' U' L U F L' U' L F;U' L F' U' F2 U' L F' L' F' U L';U2 F' U2 R' D' F2 D R U' R' F R;U2 F' U' L' U L U F U2 R U' R';F' U F R U R' U' F' L' U' L F;U R U R2 D' L F' L' D R2 U R';U' L F' L' F R U R2 F R U' F';F' U' L' U' L U' F U F R' F' R;U F' L' U2 F R' F' L F R2 U2 R'"};
+const isLS=k=>k in LS;
+for(const k in LS)LS[k]=LS[k].split(";").map((a,i)=>[k+" "+(i+1),a]);
+const EXTRA={"Beg 1 · Cross": [["Edge over its spot", "F2"], ["Flipped on top", "U' R' F R"], ["Flipped at the front", "F' U' R U"]], "Beg 2 · Corners": [["White faces right", "R U R'"], ["White faces front", "F' U' F"], ["White faces up", "R U2 R' U' R U R'"], ["Stuck or twisted", "R U R' U'"]], "Beg 3 · Middle layer": [["Edge goes right", "U R U' R' U' F' U F"], ["Edge goes left", "U' L' U L U F U' F'"]], "Beg 4 · Yellow cross": [["Line", "F R U R' U' F'"], ["L shape", "f R U R' U' f'"], ["Dot", "F R U R' U' F' f R U R' U' f'"]], "Beg 5 · Yellow edges": [["Swap edges", "R U R' U R U2 R' U"]], "Beg 6 · Yellow corners": [["Cycle 3 corners", "U R U' L' U R' U' L"], ["Twist corner (x2)", "R' D' R D R' D' R D"], ["Twist corner (x4)", "R' D' R D R' D' R D R' D' R D R' D' R D"]], "Roux 2 · Second block pairs": [["Insert pair", "R U R'"], ["Insert from front", "r U r'"], ["M slice insert", "U M' U' r U' r'"]], "Roux 3 · CMLL": [["CMLL 1", "R' F2 L F L2 F R F' L F"], ["CMLL 2", "R' F R U F2 D F' U' F D' F2"], ["CMLL 3", "F R U R' U' F'"], ["CMLL 4", "F R' F' R U2 R U2 R'"], ["CMLL 5", "F U2 F' U2 F' L F L'"], ["CMLL 6", "R' F2 U F2 U' F2 U' F2 R"], ["CMLL 7", "R' U2 F U2 F U2 F' U2 R"], ["CMLL 8", "F U2 F D F' U2 F D' F2"], ["CMLL 9", "R2 U' R F2 R' U R F2 R"], ["CMLL 10", "U' R' F2 L F2 R F' L' F"], ["CMLL 11", "U R' F R F' U2 F' U2 F"], ["CMLL 12", "L2 D R' F2 R D' L' U2 L'"], ["CMLL 13", "R2 F2 R' U' R F2 R' U R'"], ["CMLL 14", "R U2 R2 F R F' R U2 R'"], ["CMLL 15", "R' U L U' R U2 F U' F' L'"], ["CMLL 16", "U R' U2 R' D' R U2 R' D R2"], ["CMLL 17", "R2 F2 R F' U' F U R' F2 R2"], ["CMLL 18", "R U R2 F' R F' U' F2 R U' R'"], ["CMLL 19", "R' U' R U R' F2 U F R' F R2"], ["CMLL 20", "R F' L F' R D' R' F L' F R'"], ["CMLL 21", "R' U2 R U R' U R"], ["CMLL 22", "R' F' L F' L' F2 R"], ["CMLL 23", "L U' R' U L' U' R"], ["CMLL 24", "R' F R F' L F L'"], ["CMLL 25", "U R' F R U F U' F'"], ["CMLL 26", "U F' U' F U L F L'"], ["CMLL 27", "U R' F R U2 F U2 F'"], ["CMLL 28", "U L F' L' U' F' U F"], ["CMLL 29", "F' U L F R' F2 D L' F2 R"], ["CMLL 30", "R' U' R U' L2 F2 R D2 R' F2 L2"], ["CMLL 31", "R U2 R' F2 L F L2 U' L U F"], ["CMLL 32", "R' U R2 D' L F2 L' D R U2 R2"], ["CMLL 33", "F R' F2 R U2 R U2 R' F"], ["CMLL 34", "F2 R2 F L2 F' R2 F L2 F"], ["CMLL 35", "R' F2 L' D2 R U2 L' F2 L2"], ["CMLL 36", "U F U2 F' U2 F' U2 F' U2 F"], ["CMLL 37", "F R' F' R U2 F2 L F L' F"], ["CMLL 38", "F R' U2 R F' R' F U2 F' R"], ["CMLL 39", "F U F' U F U' R U' R' F'"], ["CMLL 40", "R U R2 F' L D R F' L2 U L"], ["CMLL 41", "R' U F R U R2 F R2 F U' F'"], ["CMLL 42", "R U2 R2 F2 R F2 R' F2 R2 U2 R'"]], "Roux 4a · Edge orientation": [["EO 1: 4 bad edges", "M' U' M'"], ["EO 2: 4 bad edges", "M U' M'"], ["EO 3: 4 bad edges", "M2 U' M' U' M'"], ["EO 4: 2 bad edges", "M' U' M U' M' U' M'"], ["EO 5: 2 bad edges", "M' U M U' M' U' M'"], ["EO 6: 2 bad edges", "M U M U' M' U' M'"], ["EO 7: 2 bad edges", "M' U' M' U2 M' U' M'"], ["EO 8: 4 bad edges", "M' U2 M' U2 M' U' M'"], ["EO 9: 4 bad edges", "M U2 M' U2 M' U' M'"]], "Roux 4b · UL and UR": [["UL/UR 1", "M' U2 M' U'"], ["UL/UR 2", "M U2 M' U'"], ["UL/UR 3", "M' U2 M U'"], ["UL/UR 4", "M U2 M U'"], ["UL/UR 5", "U' M' U2 M' U'"], ["UL/UR 6", "U M' U2 M' U'"], ["UL/UR 7", "U2 M' U2 M' U'"], ["UL/UR 8", "U' M U2 M' U'"]], "Roux 4c · Last four": [["M slice 1", "M'"], ["M slice 2", "M"], ["M slice 3", "M2"], ["M slice 4", "U2 M' U2"], ["M slice 5", "U2 M U2"], ["M slice 6", "U2 M2 U2"], ["M slice 7", "U2 M' U2 M'"], ["M slice 8", "U2 M U2 M'"], ["M slice 9", "U2 M2 U2 M'"], ["M slice 10", "U2 M' U2 M"], ["M slice 11", "U2 M U2 M"]], "ZZ 2 · F2L": [["Insert right", "R U R'"], ["Insert, U first", "U R U' R'"], ["Take out and re-pair", "R U' R' U R U R'"], ["Corner facing up", "R U2 R' U' R U R'"], ["Left insert", "L' U' L"], ["Left, U first", "U' L' U L"]], "Petrus 3 · Bad edges": [["Two bad edges", "R' F R F'"], ["Flip pair by F", "R F' U' F"], ["Four bad edges", "R' F R F' U F' U' F"]], "Petrus 4 · Finish F2L": [["Insert right", "R U R'"], ["Insert, U first", "U R U' R'"], ["Take out and re-pair", "R U' R' U R U R'"], ["Corner facing up", "R U2 R' U' R U R'"]]};
+Object.assign(ALGS,EXTRA);
+const baseList=k=>isLS(k)?LS[k]:k=='F2L'?(F2L??=f2l()):k=='OLL'?OLL:k=='PLL'?PLL:ALGS[k];
 let mine=load('custom',{});
 /* A custom algorithm is shown exactly as typed. Only its moves drive the cube, and if words leave them incomplete the default is used. */
 function movesOf(k,text,orig){
  if(!text)return orig;
  const t=text.replace(/[’‘]/g,"'").replace(/\(([^()]*)\)\s*[x×]?([2-9])(?![\w'])/g,(_,g,n)=>` ${g} `.repeat(+n)).replace(/[()\[\],]/g,' ').trim().split(/\s+/).filter(Boolean);
  const found=t.map(x=>moveList(x)?.[0]),m=found.filter(Boolean);
- if(!m.length||(m.length<t.length&&!(['F2L','OLL','PLL'].includes(k)&&solvesCase(k,orig,m))))return orig;
+ if(!m.length||(m.length<t.length&&!((isLS(k)||['F2L','OLL','PLL'].includes(k))&&solvesCase(k,orig,m))))return orig;
  return m.join(' ');
 }
 const setList=k=>baseList(k).map(([n,text])=>{const a=moveList(text).join(' ');return [n,movesOf(k,mine[k+n],a),a,mine[k+n]||text]});
 const moveList=t=>{const m=t.replace(/([RLUDFB])3/g,"$1'").replace(/[’‘]/g,"'").replace(/[()\[\]]/g,' ').trim().split(/\s+/).filter(Boolean);
  return m.length&&m.every(x=>/^([RLUDFB]w?|[rludfbMESxyz])(2'?|')?$/.test(x))?m.map(x=>x[1]=='w'?x[0].toLowerCase()+x.slice(2):x):null};
 function solvesCase(k,orig,m){
+ if(isLS(k))k='OLL';
  if(!['F2L','OLL','PLL'].includes(k))return true;
  const U=['','U','U2',"U'"],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
  return U.some(pre=>U.some(post=>{
@@ -682,7 +690,7 @@ function edit(k,name,orig){
 const algs=()=>{
  const k=$('set').value, c=setList(k).map((x,i)=>[x,i]), id=n=>k+n;
  if($('weak').checked)c.sort((a,b)=>(mean5(b[0][0])??-1)-(mean5(a[0][0])??-1));
- $('algs').innerHTML=c.map(([[n,,o,a],i])=>`<button class="item${picked.has(i)?' picked':''}" data-c="${i}">${(k=='F2L'?iso:pic)(o)}<span><span class="nm">${n}</span><br><b>${a}</b><br><span class="mu">${drills[n]?fmt(mean5(n)):'Not drilled'}</span>${marks[id(n)]&&marks[id(n)]!='New'?`<br><span class="mk" data-m="${id(n)}">${marks[id(n)]}</span>`:''}</span></button>`).join('');
+ $('algs').innerHTML=c.map(([[n,,o,a],i])=>`<button class="item${picked.has(i)?' picked':''}" data-c="${i}">${(k in EXTRA?x=>iso(x,modeOf(k)):k=='F2L'?iso:isLS(k)?x=>iso(x,'ls'):pic)(o)}<span><span class="nm">${n}</span><br><b>${a}</b><br><span class="mu">${drills[n]?fmt(mean5(n)):'Not drilled'}</span>${marks[id(n)]&&marks[id(n)]!='New'?`<br><span class="mk" data-m="${id(n)}">${marks[id(n)]}</span>`:''}</span></button>`).join('');
 };
 $('set').onchange=algs;
 let marks=load('marks',{}),picked=new Set,choosing=false;
@@ -1148,7 +1156,7 @@ for(const b of page.querySelectorAll('.cat')){
 }
 $('shDone').onclick=shut;
 sheet.onclick=e=>{if(e.target==sheet&&e.clientY<sheet.getBoundingClientRect().top)shut()};
-sheet.addEventListener('cancel',e=>{e.preventDefault();shut()});
+sheet.addEventListener('cancel',e=>{if(e.target!==sheet)return;e.preventDefault();shut()});
 new MutationObserver(()=>{const on=page.classList.contains('on');if(on&&!page.dataset.shown)cascade([...page.children],'translateX(36px)');page.dataset.shown=on?1:''}).observe(page,{attributeFilter:['class']});
 
 dress();snowing();
@@ -1332,6 +1340,13 @@ lay();ring();
 <style>.danger{width:100%;min-height:48px;color:#ef4444}#v-history>.danger{margin-top:8px}</style>
 <style>#prev{margin-left:0}#v-train .row.center{margin:16px 0 6px;gap:12px}</style>
 <style>#list .item{align-items:center;padding:8px 8px 8px 12px;margin-top:8px;border:1px solid var(--bd);border-radius:14px;cursor:pointer}.qa{display:flex;gap:6px;flex:none}.qa button{padding:8px 10px;font-size:.85rem}#q{flex-basis:100%}</style>
+<script>
+const METHODS={"CFOP": ["F2L", "WV", "SV", "VLS", "2-Look OLL", "2-Look PLL", "OLL", "PLL"], "Beginners": ["Beg 1 · Cross", "Beg 2 · Corners", "Beg 3 · Middle layer", "Beg 4 · Yellow cross", "Beg 5 · Yellow edges", "Beg 6 · Yellow corners"], "Roux": ["Roux 2 · Second block pairs", "Roux 3 · CMLL", "Roux 4a · Edge orientation", "Roux 4b · UL and UR", "Roux 4c · Last four"], "ZZ": ["ZZ 2 · F2L", "2-Look OLL", "OLL", "PLL"], "Petrus": ["Petrus 3 · Bad edges", "Petrus 4 · Finish F2L", "2-Look OLL", "OLL", "PLL"]},TIPS={"CFOP": "Cross, then four F2L pairs, then OLL (orient the last layer), then PLL (permute it).", "Beginners": "Six steps with few algorithms. Start with a white cross on the bottom, keep yellow on top.", "Roux": "1: build a 1x2x3 block on the left (no algorithms). 2: matching block on the right. 3: CMLL solves the top corners. 4: last six edges with M and U.", "ZZ": "1: EOLine, orient all 12 edges and place DF and DB (planned in inspection, no fixed algorithms). 2: F2L with R, U, L only. 3: last layer, edges already oriented.", "Petrus": "1: build a 2x2x2 block. 2: extend it to 2x2x3 (both intuitive). 3: fix bad edges. 4: finish F2L with R and U. 5: last layer."};
+function method(m){cfg.method=m;save('cfg',cfg);$('methTip').textContent=TIPS[m];
+ $('meth').replaceChildren(...Object.keys(METHODS).map(n=>{const b=document.createElement('button');b.textContent=n;b.ariaPressed=n==m;b.onclick=()=>method(n);return b}));
+ const s=$('set');s.replaceChildren(...METHODS[m].map(n=>new Option(n)));s.dispatchEvent(new Event('change'))}
+method(METHODS[cfg.method]?cfg.method:'CFOP');
+</script>
 <script>document.getElementById("splash")?.addEventListener("click",e=>e.currentTarget.remove())</script>
 <style>
 #time{font-weight:var(--tw,800);letter-spacing:var(--tg,normal)}
@@ -1345,10 +1360,14 @@ lay();ring();
 <script>
 {
 /* Full backup: times, settings, algorithms, marks, drills and photo */
-$('exp').onclick=()=>{
+const dl=window.claude?.use?.('downloads');
+$('exp').onclick=async()=>{
  const sessions=Object.fromEntries(cfg.sessions.map(n=>[n,n==cfg.ses?solves:load(key(n),[])]));
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({sessions,pz:cfg.pz,extra:{cfg,custom:mine,marks,drills,bg:load('bg','')}})],{type:'application/json'}));
- a.download='last-layer-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ const data=JSON.stringify({sessions,pz:cfg.pz,extra:{cfg,custom:mine,marks,drills,bg:load('bg','')}}), filename='last-layer-backup-'+new Date().toISOString().slice(0,10)+'.json';
+ const d=await dl;
+ if(d){try{await d.save({filename,data})}catch{alert('The backup wasn’t saved')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+ a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 const safe=v=>typeof v=='string'?clean(v):Array.isArray(v)?v.map(safe):v&&typeof v=='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[clean(k),safe(x)])):v;
 function restore(x){
@@ -1427,7 +1446,7 @@ $('v-settings').append(fr);
 :root[data-skin=candy] body{background:linear-gradient(160deg,#ffd1ec,#d9d4ff 50%,#c5f3ea) fixed}
 :root[data-skin=blueprint] body{background:linear-gradient(#ffffff1c 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#ffffff1c 1px,#14427f 1px) 0 0/24px 24px}
 :root[data-skin=prismfade] body{background:linear-gradient(165deg,#e0218a,#4b47d6 50%,#e58a2b) fixed}
-:root[data-outline] #time{color:transparent;-webkit-text-stroke:2px var(--acc,#ffd500)}
+:root[data-outline] #time{color:transparent;-webkit-text-stroke:2px var(--ac,#ffd500)}
 .days{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 </style>
 <script>
@@ -1457,7 +1476,7 @@ party=()=>{
  const dot='width:7px;height:7px;border-radius:50%;background:';
  if(fx=='fireworks')for(let n=0;n<4;n++){const x=15+Math.random()*70,y=12+Math.random()*40;for(let i=0;i<28;i++){const a=i/28*6.283;bit(x,y,dot+`hsl(${n*90+20} 95% 65%)`,[{opacity:1},{transform:`translate(${Math.cos(a)*22}vw,${Math.sin(a)*22}vw)`,opacity:0}],900,n*250)}}
  if(fx=='gold')for(let i=0;i<70;i++)bit(Math.random()*100,-3,dot+'#f5c542',[{opacity:1},{transform:`translateY(108vh)`,opacity:.7}],1400+Math.random()*900,Math.random()*700);
- if(fx=='shock')for(let i=0;i<3;i++)bit(50,35,'width:40px;height:40px;margin:-20px;border-radius:50%;border:3px solid var(--acc,#ffd500)',[{opacity:1},{transform:'scale(18)',opacity:0}],900,i*200);
+ if(fx=='shock')for(let i=0;i<3;i++)bit(50,35,'width:40px;height:40px;margin:-20px;border-radius:50%;border:3px solid var(--ac,#ffd500)',[{opacity:1},{transform:'scale(18)',opacity:0}],900,i*200);
  if(fx=='bolt')bit(0,0,'width:100vw;height:100vh;background:#dbe8ff',[{opacity:.9},{opacity:0},{opacity:.7},{opacity:0}],600);
 };
 const tune2=()=>cfg.outline?document.documentElement.dataset.outline=1:delete document.documentElement.dataset.outline;
@@ -1473,10 +1492,14 @@ tune2();
 
 /* Pattern recognition */
 const CN={'#e8e8e3':'white','#e8bd00':'yellow','#00954a':'green','#1557c0':'blue','#c01c38':'red','#e8630a':'orange'};
-const modeOf=k=>k.includes('OLL')?'oll':k=='F2L'?'':'pll';
+const modeOf=k=>k=='Roux 3 · CMLL'?'cm':k in EXTRA?'all':isLS(k)?'ls':k.includes('OLL')?'oll':k=='F2L'?'':'pll';
 const turned=(a,v)=>[...Array(v).fill("y'"),a].join(' ');
 const shot=(a,k,v)=>iso(turned(a,v),modeOf(k));
 function recog(a,k){
+ if(k in EXTRA)return '<li>Match your cube to the picture.</li>';
+ if(isLS(k)){const g={};cube(inv(a).split(' ')).forEach(t=>(g[t.p]??=[]).push(t));
+  return Object.values(g).filter(q=>q.length>1&&q[0].p[1]==1&&q.some(t=>t.c=='#e8e8e3')).map(q=>{const [x,,z]=q[0].p,n=q.find(t=>t.c=='#e8e8e3').n;
+   return `<li>${[z>0?'Front':z<0?'Back':'',x>0?'right':x<0?'left':''].filter(Boolean).join(' ')} ${q.length==3?'corner':'edge'}: yellow faces ${n[1]?'up':n[2]>0?'front':n[2]<0?'back':n[0]>0?'right':'left'}</li>`}).join('')}
  const st=cube(inv(a).split(' ')),centre=n=>st.find(t=>String(t.p)==String(n)&&String(t.n)==String(n)).c;
  const name=c=>CN[FLIP[c]||c],up=centre([0,1,0]),li=x=>`<li>${x}</li>`;
  if(k=='F2L'){
@@ -1500,11 +1523,11 @@ function recog(a,k){
   const t=l==m&&m==r?'solved bar':l==r?'headlights':l==m?'block on the left':m==r?'block on the right':opp(l,r)?'corners in opposite colors, no block':'corners in neighbouring colors, no block';
   return li(`${s[0]}: ${t} (${[l,m,r].map(name).join(', ')})`)}).join('');
 }
-const HOLD={F2L:'Cross on the bottom, the target slot at front right.',oll:'Yellow on top. Turn U until the sides match view 1, then start the algorithm.',pll:'Yellow on top. Turn U until front and right match view 1. After the algorithm, turn U to finish.'};
+const HOLD={all:'Yellow on top. Turn U until your cube matches the picture.',cm:'Yellow on top. Only the coloured corners and blocks matter.',ls:'Yellow on top, pair ready for the front right slot. Turn U until it matches the picture.',F2L:'Cross on the bottom, the target slot at front right.',oll:'Yellow on top. Turn U until the sides match view 1, then start the algorithm.',pll:'Yellow on top. Turn U until front and right match view 1. After the algorithm, turn U to finish.'};
 function lesson(a,k){
  const m=modeOf(k),box=$('rec');let v=0;
- const paint=()=>{const q=turned(a,v);box.innerHTML=`<div class="views">${shot(a,k,v)}${k=='F2L'?'':pic(q)}</div><b>How to spot it</b><ul>${recog(q,k)}</ul><b>How to hold it</b><p>${HOLD[m||'F2L']}</p>${m?`<button id="turnv">View another side (${v+1} of 4)</button>`:''}`;
-  if(m)$('turnv').onclick=()=>{v=(v+1)%4;paint()}};
+ const paint=()=>{const q=turned(a,v);box.innerHTML=`<div class="views">${shot(a,k,v)}${k=='F2L'||isLS(k)||k in EXTRA?'':pic(q)}</div><b>How to spot it</b><ul>${recog(q,k)}</ul><b>How to hold it</b><p>${HOLD[m||'F2L']}</p>${m&&!isLS(k)&&!(k in EXTRA)?`<button id="turnv">View another side (${v+1} of 4)</button>`:''}`;
+  if(m&&!isLS(k)&&!(k in EXTRA))$('turnv').onclick=()=>{v=(v+1)%4;paint()}};
  paint();
 }
 function quiz(){
@@ -1512,7 +1535,7 @@ function quiz(){
  const mix=x=>x.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
  let pool=L.filter((c,i)=>picked.has(i));if(!pool.length)pool=L;
  const round=()=>{clearTimeout(timer);
-  const c=pool[Math.random()*pool.length|0],v=k=='F2L'?0:Math.random()*4|0,img=shot(c[1],k,v),ms=cfg.flash??1000;
+  const c=pool[Math.random()*pool.length|0],v=k=='F2L'||isLS(k)||k in EXTRA?0:Math.random()*4|0,img=shot(c[1],k,v),ms=cfg.flash??1000;
   const opts=mix([c,...mix(L.filter(o=>o!=c&&shot(o[1],k,v)!=img)).slice(0,3)]),t0=performance.now();
   d.innerHTML=`<h2>Name the case</h2><p class="mu">${right} of ${total} correct</p><svg id="flash" viewBox="-2.8 -2.8 5.6 5.6" role="img" aria-label="Cube, drag to rotate"></svg><p class="mu" id="spinTip">Drag the cube to see every side.</p><div class="answers">${opts.map((o,i)=>`<button data-i="${i}">${o[0]}</button>`).join('')}</div><p id="res" class="mu">Show the case for</p><div class="row">${[[500,'0.5 s'],[1000,'1 s'],[2000,'2 s'],[0,'No limit']].map(([n,t])=>`<button data-ms="${n}"${n==ms?' class="picked"':''}>${t}</button>`).join('')}<button id="nx">Next</button><button id="x">Close</button></div>`;
   spinner($('flash'),turned(c[1],v),modeOf(k),()=>clearTimeout(timer));
